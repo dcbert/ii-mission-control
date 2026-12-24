@@ -4,11 +4,11 @@ import qs.modules.common
 import qs.modules.ii.bar
 import qs.services
 
-/** CPU, memory and network gauges. Replaces the stock Resources widget in the bar. */
+/** System gauges on the left of the workspaces. Higher tiers mean wider screens. */
 MouseArea {
     id: root
 
-    property bool compact: false
+    property int tier: 0
 
     implicitWidth: row.implicitWidth + 8
     implicitHeight: Appearance.sizes.barHeight
@@ -18,30 +18,48 @@ MouseArea {
     RowLayout {
         id: row
         anchors.centerIn: parent
-        spacing: root.compact ? 6 : 14
+        spacing: root.tier === 0 ? 6 : 14
 
         TelemetryGauge {
             label: "CPU"
             value: ResourceUsage.cpuUsage
             detail: Telemetry.hasTemperature ? `${Math.round(Telemetry.temperature)} °C` : "LOAD"
             detailTemplate: "000 °C"
-            showDetail: !root.compact
+            showDetail: root.tier > 0
             warning: value * 100 >= Config.options.bar.resources.cpuWarningThreshold
+        }
+        TelemetryGauge {
+            visible: root.tier >= 2 && Telemetry.hasGpu
+            label: "GPU"
+            value: Telemetry.gpuUsage
+            detail: `${Math.round(Telemetry.gpuTemperature)} °C`
+            detailTemplate: "000 °C"
+        }
+        TelemetryGauge {
+            visible: root.tier >= 2 && Telemetry.hasGpu
+            label: "VRAM"
+            value: Telemetry.gpuMemoryUsed / Telemetry.gpuMemoryTotal
+            detail: `${(Telemetry.gpuMemoryUsed / 1024).toFixed(1)} GB`
+            warning: value >= 0.95
         }
         TelemetryGauge {
             label: "MEM"
             value: ResourceUsage.memoryUsedPercentage
             detail: `${(ResourceUsage.memoryUsed / 1048576).toFixed(1)} GB`
-            showDetail: !root.compact
+            showDetail: root.tier > 0
             warning: value * 100 >= Config.options.bar.resources.memoryWarningThreshold
         }
+        DiskGauge {
+            visible: root.tier === 1
+            disk: Telemetry.rootDisk
+            label: "DISK"
+        }
         TelemetryGauge {
+            visible: root.tier === 0
             label: "NET"
-            value: Telemetry.netLevel
+            value: Telemetry.rateLevel(Telemetry.totalRate)
             reading: Telemetry.rateValue(Telemetry.totalRate)
-            detail: Telemetry.rateUnit(Telemetry.totalRate)
-            detailTemplate: "MB/S"
-            showDetail: !root.compact
+            showDetail: false
         }
     }
 

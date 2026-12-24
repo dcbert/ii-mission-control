@@ -69,23 +69,41 @@ EDITS = {
         ),
         (
             "Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth\n",
-            "Appearance.sizes.barCenterSideModuleWidthShortened : (!Config.options.bar.verbose || screen?.width < 1800) ? Appearance.sizes.barCenterSideModuleWidth : (screen?.width < 2200) ? 440 : 540\n"
-            "    readonly property bool fullTelemetry: centerSideModuleWidth >= 440\n",
+            "Appearance.sizes.barCenterSideModuleWidthShortened : [Appearance.sizes.barCenterSideModuleWidth, 520, 720, 880][telemetryTier]\n"
+            "    readonly property int telemetryTier: (!Config.options.bar.verbose || !(screen?.width >= 1800)) ? 0 : screen.width < 2500 ? 1 : screen.width < 3000 ? 2 : 3\n",
         ),
         (
             """            Resources {
                 alwaysShowAllResources: root.useShortenedForm === 2
 """,
             """            TelemetryCluster {
-                compact: !root.fullTelemetry
+                tier: root.telemetryTier
 """,
         ),
+        ("            Media {\n", "            NowPlaying {\n"),
         (
             """                ClockWidget {
                     showDate:""",
             """                MissionClock {
-                    showMissionTime: root.fullTelemetry
+                    showMissionTime: root.telemetryTier > 0
                     showDate:""",
+        ),
+        (
+            "                UtilButtons {\n",
+            """                LinkCluster {
+                    tier: root.telemetryTier
+                    Layout.rightMargin: 14
+                }
+
+                UtilButtons {
+""",
+        ),
+        (
+            """                id: leftSidebarButton
+""",
+            """                id: leftSidebarButton
+                visible: false // AI sidebar button
+""",
         ),
     ],
     "modules/ii/bar/Workspaces.qml": [

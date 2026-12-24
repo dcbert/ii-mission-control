@@ -5,7 +5,8 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 ![Top bar](docs/bar.png)
 
 - Pure black and white, square corners, 1px borders, no blur, shadow or transparency
-- Telemetry in the top bar: arc gauges for CPU (with temperature), memory and network
+- Telemetry in the top bar: arc gauges for CPU, GPU, video memory, memory, disks, download, upload and volume
+- A media dial that shows track progress; click it for the controls
 - A `T+` counter that runs from boot, next to the local time
 - Workspaces drawn as events on a timeline
 - D-DIN type, sharp icons and an original 4K wallpaper
@@ -46,7 +47,17 @@ Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
 ## Limits
 
 - The gauges are for the horizontal bar. The vertical bar gets the colours and shapes only.
-- On screens narrower than 1800 logical pixels, the gauges lose their labels and the `T+` counter is hidden.
+- The bar shows less on narrower screens (logical pixels):
+
+  | Width | Gauges |
+  |---|---|
+  | 3000 and up | Everything |
+  | 2500 to 2999 | No separate `/home` disk, no volume |
+  | 1800 to 2499 | CPU, memory, disk and one network gauge |
+  | Below 1800 | CPU, memory and network without labels, no `T+` counter |
+
+- The GPU gauges need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
+- The AI sidebar button is hidden. The sidebar still opens with Super+A or a click on the left side of the bar.
 - The theme is made for dark mode. Light mode works, with a plain greyscale palette.
 
 ## Development

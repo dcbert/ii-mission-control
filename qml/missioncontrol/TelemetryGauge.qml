@@ -12,6 +12,7 @@ Item {
 
     property real value: 0 // 0..1
     property string reading: Math.round(value * 100).toString()
+    property string icon: "" // Shown instead of the reading
     property string label: ""
     property string detail: ""
     property string detailTemplate: "00.0 GB" // Reserves width so the bar does not shift
@@ -62,7 +63,17 @@ Item {
             }
         }
 
+        MaterialSymbol {
+            visible: root.icon !== ""
+            anchors.centerIn: parent
+            text: root.icon
+            iconSize: 16
+            fill: 1
+            color: root.ink
+        }
+
         StyledText {
+            visible: root.icon === ""
             anchors.centerIn: parent
             text: root.reading
             color: root.ink

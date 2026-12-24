@@ -35,6 +35,19 @@ HYPR_BLOCK = f'{MARK_BEGIN}require("custom.mission_control")\n{MARK_END}'
 MISSING = "__missing__"
 
 
+def installed_edits():
+    """Edits made by the installed version, which an upgrade has to undo first."""
+    path = INSTALLED / "edits.py"
+    if HERE == INSTALLED or not path.exists():
+        return {}
+    scope = {}
+    exec(compile(path.read_text(), str(path), "exec"), scope)
+    return scope["EDITS"]
+
+
+PREVIOUS = installed_edits()
+
+
 def write(path, text):
     """Replace a file in one step, keeping its permissions."""
     tmp = path.with_name(path.name + ".mc-tmp")
@@ -81,14 +94,19 @@ def patch_text(text, edits):
     return text
 
 
+def stock_text(rel, text):
+    return revert_text(revert_text(text, EDITS.get(rel, [])), PREVIOUS.get(rel, []))
+
+
 def plan(shell):
     """Return ({path: new text}, [paths that no longer match], signature of the stock files)."""
     changes, skipped, digest = {}, [], hashlib.sha256()
     for rel, edits in EDITS.items():
         path = shell / rel
         text = path.read_text() if path.exists() else ""
-        digest.update(revert_text(text, edits).encode())
-        patched = patch_text(text, edits) if text else None
+        stock = stock_text(rel, text)
+        digest.update(stock.encode())
+        patched = patch_text(stock, edits) if text else None
         if patched is None:
             skipped.append(rel)
         elif patched != text:
@@ -115,11 +133,11 @@ def patch_shell(shell):
 
 
 def unpatch_shell(shell):
-    for rel, edits in EDITS.items():
+    for rel in {**PREVIOUS, **EDITS}:
         path = shell / rel
         if path.exists():
             text = path.read_text()
-            stock = revert_text(text, edits)
+            stock = stock_text(rel, text)
             if stock != text:
                 write(path, stock)
     shutil.rmtree(shell / MODULE, ignore_errors=True)
@@ -245,6 +263,7 @@ def install():
     for path in (SHELL, SHELL_CONFIG):
         if not path.exists():
             sys.exit(f"{path} not found. Install illogical-impulse and start it once first.")
+    run("systemctl", "--user", "stop", f"{UNIT}.path", f"{UNIT}.service")
     if HERE != INSTALLED:
         shutil.rmtree(INSTALLED, ignore_errors=True)
         INSTALLED.mkdir(parents=True)

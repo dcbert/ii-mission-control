@@ -4,9 +4,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 /**
- * CPU temperature, network throughput and time since boot.
+ * CPU temperature, NVIDIA GPU, disks, network throughput and time since boot.
  * CPU and memory load come from the shell's own ResourceUsage service.
  */
 Singleton {
@@ -20,8 +21,32 @@ Singleton {
     property var lastNet: null
 
     readonly property real totalRate: downloadRate + uploadRate
+
+    property bool hasGpu: false
+    property real gpuUsage: 0 // 0..1
+    property real gpuTemperature: 0 // °C
+    property real gpuMemoryUsed: 0 // MiB
+    property real gpuMemoryTotal: 1
+
+    property var rootDisk: null // { used, free } in bytes
+    property var homeDisk: null // null when /home is on the root file system
+
     // Logarithmic: 1 KB/s reads as empty, 125 MB/s (1 Gbit/s) as full
-    readonly property real netLevel: Math.max(0, Math.min(1, Math.log10(Math.max(totalRate, 1000) / 1000) / Math.log10(125000)))
+    function rateLevel(bytes: real): real {
+        return Math.max(0, Math.min(1, Math.log10(Math.max(bytes, 1000) / 1000) / Math.log10(125000)));
+    }
+
+    function sizeText(bytes: real): string {
+        const gb = bytes / 1073741824;
+        return gb >= 1000 ? `${(gb / 1024).toFixed(1)} TB` : `${Math.round(gb)} GB`;
+    }
+
+    function readDisks(text: string): void {
+        const rows = text.trim().split("\n").slice(1).map(line => line.trim().split(/\s+/));
+        const disk = row => row ? ({ used: Number(row[1]), free: Number(row[2]) }) : null;
+        rootDisk = disk(rows[0]);
+        homeDisk = rows.length > 1 && rows[1][0] !== rows[0][0] ? disk(rows[1]) : null;
+    }
 
     function pad(n: int): string {
         return n.toString().padStart(2, "0");
@@ -94,6 +119,40 @@ Singleton {
                 root.temperature = (Number(tempFile.text()) || 0) / 1000;
             }
         }
+    }
+
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: diskProcess.running = true
+    }
+
+    Process {
+        id: diskProcess
+        command: ["df", "-B1", "--output=source,used,avail", "/", "/home"]
+        stdout: StdioCollector {
+            onStreamFinished: root.readDisks(this.text)
+        }
+    }
+
+    // Skipped on battery-powered machines: polling would keep a laptop's NVIDIA GPU awake
+    Process {
+        running: !Battery.available
+        command: ["sh", "-c", "command -v nvidia-smi >/dev/null && exec nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits --id=0 --loop=2"]
+        stdout: SplitParser {
+            onRead: line => {
+                const values = line.split(",").map(Number);
+                if (values.length !== 4 || values.some(isNaN)) return;
+                root.gpuUsage = values[0] / 100;
+                root.gpuTemperature = values[1];
+                root.gpuMemoryUsed = values[2];
+                root.gpuMemoryTotal = values[3];
+                root.hasGpu = true;
+            }
+        }
+        onExited: root.hasGpu = false
     }
 
     FileView { id: uptimeFile; path: "/proc/uptime"; blockLoading: true }

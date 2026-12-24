@@ -61,6 +61,17 @@ class ShellEdits(unittest.TestCase):
         self.assertEqual(skipped, ["modules/ii/bar/BarContent.qml"])
         self.assertEqual(path.read_text(), before)
 
+    def test_upgrade_replaces_edits_of_the_previous_version(self):
+        rel = "modules/common/widgets/Pill.qml"
+        path = self.shell / rel
+        old = [("radius: Math.min(width, height) / 2", "radius: 3 // old theme version")]
+        path.write_text(mc.patch_text(path.read_text(), old))
+        with mock.patch.object(mc, "PREVIOUS", {rel: old}):
+            _, skipped, _ = mc.patch_shell(self.shell)
+            self.assertEqual(skipped, [])
+            mc.unpatch_shell(self.shell)
+        self.assertEqual(differing(SOURCE, self.shell), [])
+
     def test_failed_load_restores_files_and_is_not_retried(self):
         state = Path(self.shell).parent / "state.json"
         with mock.patch.multiple(
