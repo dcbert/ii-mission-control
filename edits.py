@@ -115,14 +115,15 @@ EDITS = {
     "modules/ii/bar/Workspaces.qml": [
         ("            blurEnabled: true\n", "            blurEnabled: false // dim only\n"),
         ("brightness: -0.1 * root.specialBlur", "brightness: -0.6 * root.specialBlur"),
+        ("diameter: root.workspaceButtonWidth * 0.18", "diameter: 6 // even, like the track, so both share one centre"),
         ("radius: root.activeWorkspaceSize / 2", "radius: 0 // square hover"),
         ("radius: indicatorThickness / 2", "radius: 0 // square indicator"),
         (
             "        /////////////////// Occupied indicators ///////////////////\n",
             """        Rectangle { // Timeline track behind the workspace markers
             anchors.centerIn: parent
-            width: root.vertical ? 1 : parent.width
-            height: root.vertical ? parent.height : 1
+            width: root.vertical ? 2 : parent.width
+            height: root.vertical ? parent.height : 2
             color: Appearance.colors.colOutlineVariant
         }
 
@@ -196,6 +197,21 @@ EDITS = {
         ),
         ("            id: blurredArt\n", "            id: blurredArt\n            visible: false // no tinted backdrop\n"),
         ("wavy: root.player?.isPlaying\n", "wavy: false\n"),
+    ],
+    "modules/ii/background/Background.qml": [
+        ("import qs.modules.ii.background.widgets\n", "import qs.modules.ii.missioncontrol\nimport qs.modules.ii.background.widgets\n"),
+        (
+            "            WidgetCanvas {\n                id: widgetCanvas\n",
+            """            BroadcastDesktop {
+                anchors.fill: parent
+                picture: wallpaper
+                wallpaperPath: bgRoot.wallpaperPath
+            }
+
+            WidgetCanvas {
+                id: widgetCanvas
+""",
+        ),
     ],
     "modules/ii/mediaControls/MediaControls.qml": [
         ("import qs.modules.common\n", "import qs.modules.common\nimport qs.modules.ii.missioncontrol\n"),

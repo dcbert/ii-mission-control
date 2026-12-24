@@ -16,22 +16,30 @@ Item {
     readonly property var positions: layout(dotCount)
     readonly property color ink: warning ? Appearance.colors.colError : Appearance.m3colors.m3onBackground
     readonly property real size: 34
-    readonly property real dotSize: dotCount > 24 ? 4 : 5
+    readonly property real dotSize: dotCount > 20 ? 4 : 5
 
     implicitWidth: size + 6 + texts.width
     implicitHeight: Appearance.sizes.baseBarHeight
 
+    // Ring sizes in multiples of four where possible, so the cluster mirrors on both axes
+    function ringSizes(count: int): var {
+        if (count <= 12) return [count];
+        if (count <= 20) {
+            const inner = 4 * Math.round(count * 0.35 / 4);
+            return [count - inner, inner];
+        }
+        const middle = 4 * Math.round((count - 4) * 0.4 / 4);
+        return [count - 4 - middle, middle, 4];
+    }
+
     function layout(count: int): var {
-        const radii = count <= 8 ? [13] : count <= 18 ? [14, 7] : [14.5, 9, 3.5];
-        const total = radii.reduce((a, b) => a + b, 0);
+        const sizes = ringSizes(count);
+        const radii = sizes.length === 3 ? [14.5, 9.5, 4.5] : [14, 7.5];
         const points = [];
-        let left = count;
-        radii.forEach((radius, ring) => {
-            const n = ring === radii.length - 1 ? left : Math.min(left, Math.round(count * radius / total));
-            left -= n;
+        sizes.forEach((n, ring) => {
             for (let i = 0; i < n; i++) {
-                const angle = 2 * Math.PI * i / n - Math.PI / 2;
-                points.push({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
+                const angle = 2 * Math.PI * (i + (ring > 0 ? 0.5 : 0)) / n - Math.PI / 2;
+                points.push({ x: radii[ring] * Math.cos(angle), y: radii[ring] * Math.sin(angle) });
             }
         });
         return points;
@@ -58,6 +66,7 @@ Item {
                 width: root.dotSize
                 height: root.dotSize
                 radius: root.dotSize / 2
+                antialiasing: true
                 color: root.ink
                 // In steps of 10%, so idle noise does not cause redraws
                 opacity: 0.2 + 0.8 * Math.round(root.dotLoad(index) * 10) / 10

@@ -12,6 +12,8 @@
   "appearance.transparency.automatic": false,
   "appearance.transparency.backgroundTransparency": 0,
   "appearance.transparency.contentTransparency": 0,
+  "background.widgets.clock.enable": false,
+  "background.widgets.weather.enable": false,
   "background.widgets.clock.style": "digital",
   "background.widgets.clock.digital.font.family": "D-DIN",
   "lock.materialShapeChars": false,

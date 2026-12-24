@@ -9,11 +9,11 @@ static double rnd(void) { return rand() / (double)RAND_MAX; }
 int main(int argc, char **argv) {
     int w = argc > 1 ? atoi(argv[1]) : 3840, h = argc > 2 ? atoi(argv[2]) : 2160;
     double s = w / 3840.0, *px = calloc((size_t)w * h, sizeof *px);
-    double cx = w * 0.62, r = 5200 * s, cy = h * 0.80 + r;
+    double cx = w * 0.62, r = 12000 * s, cy = h * 0.72 + r;
     srand(7);
 
     for (int i = 0; i < 420; i++) {
-        int x = rnd() * w, y = rnd() * h * 0.74;
+        int x = rnd() * w, y = rnd() * h * 0.70;
         px[(size_t)y * w + x] += 30 + 150 * pow(rnd(), 4);
     }
     // Ascent track: starts on the limb and bends over towards orbit

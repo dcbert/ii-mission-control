@@ -14,6 +14,18 @@ Singleton {
     id: root
 
     property real uptimeSeconds: 0
+    property real bootAge: 0 // uptimeSeconds, refreshed once a minute
+
+    // T- while a Pomodoro runs, T+ while the stopwatch runs, time since boot otherwise
+    readonly property string missionLabel: TimerService.pomodoroRunning ? (TimerService.pomodoroBreak ? "Break" : "Focus")
+        : TimerService.stopwatchRunning ? "Stopwatch" : "Uptime"
+    readonly property string missionCounter: TimerService.pomodoroRunning ? `T-${missionTime(TimerService.pomodoroSecondsLeft)}`
+        : TimerService.stopwatchRunning ? `T+${missionTime(TimerService.stopwatchTime / 100)}`
+        : `T+${missionTime(uptimeSeconds)}`
+    // 0..1 through the current Pomodoro lap, -1 without one
+    readonly property real missionProgress: !TimerService.pomodoroRunning ? -1
+        : Math.max(0, Math.min(1, 1 - TimerService.pomodoroSecondsLeft / Math.max(1, TimerService.pomodoroLapDuration)))
+
     property real downloadRate: 0 // bytes per second
     property real uploadRate: 0
     property bool hasTemperature: tempFile.path != ""
@@ -106,6 +118,7 @@ Singleton {
         onTriggered: {
             uptimeFile.reload();
             root.uptimeSeconds = Number(uptimeFile.text().split(" ")[0]) || 0;
+            if (Math.abs(root.uptimeSeconds - root.bootAge) >= 60 || root.bootAge === 0) root.bootAge = root.uptimeSeconds;
         }
     }
 

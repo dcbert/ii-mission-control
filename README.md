@@ -2,6 +2,8 @@
 
 A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots-hyprland) Quickshell desktop on Hyprland, inspired by launch broadcasts.
 
+![Desktop](docs/desktop.png)
+
 ![Top bar](docs/bar.png)
 
 ![Lock screen](docs/lock.png)
@@ -12,6 +14,7 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 - A media dial that shows track progress; click it for the controls
 - A mission counter next to the local time: `T-` while a Pomodoro runs, `T+` for the stopwatch, and time since boot otherwise
 - Workspaces drawn as events on a timeline
+- A desktop laid out like a launch broadcast: processor and network dials, the mission counter, and a timeline of the day with sunrise, sunset and boot. A marker climbs the ascent track on the wallpaper through the day, or through a Pomodoro while one runs
 - A matching hyprlock lock screen with the time, `T+` counter and system readings
 - D-DIN type, sharp icons and an original 4K wallpaper
 - GTK, Qt and lock screen colours follow in greyscale. The terminal is pure black with normal ANSI colours
@@ -64,6 +67,7 @@ Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
   | Below 1800 | CPU, memory, disk, battery, and network if there is no battery. No weather. The counter shows only while a timer runs |
 
 - The GPU gauges need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
+- The desktop readouts replace the stock desktop clock and weather. Turn the desktop clock on in the settings to hide them.
 - The AI sidebar button is hidden. The sidebar still opens with Super+A or a click on the left side of the bar.
 - The theme is made for dark mode. Light mode works, with a plain greyscale palette.
 

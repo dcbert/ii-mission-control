@@ -18,11 +18,6 @@ Item {
     // Without room for both, a running timer takes the clock's place and the time moves to its caption
     readonly property bool compact: counting && !showMissionTime
     readonly property bool counting: TimerService.pomodoroRunning || TimerService.stopwatchRunning
-    readonly property string counterLabel: TimerService.pomodoroRunning ? (TimerService.pomodoroBreak ? "Break" : "Focus")
-        : TimerService.stopwatchRunning ? "Stopwatch" : "Uptime"
-    readonly property string counter: TimerService.pomodoroRunning ? `T-${Telemetry.missionTime(TimerService.pomodoroSecondsLeft)}`
-        : TimerService.stopwatchRunning ? `T+${Telemetry.missionTime(TimerService.stopwatchTime / 100)}`
-        : `T+${Telemetry.missionTime(Telemetry.uptimeSeconds)}`
 
     implicitWidth: row.implicitWidth
     implicitHeight: Appearance.sizes.barHeight
@@ -65,10 +60,10 @@ Item {
             visible: root.showMissionTime || root.counting
             Layout.alignment: Qt.AlignVCenter
             Caption {
-                text: root.compact ? `${DateTime.time}  ${root.counterLabel}` : root.counterLabel
+                text: root.compact ? `${DateTime.time}  ${Telemetry.missionLabel}` : Telemetry.missionLabel
             }
             FixedText {
-                text: root.counter
+                text: Telemetry.missionCounter
             }
         }
     }
