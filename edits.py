@@ -69,30 +69,56 @@ EDITS = {
         ),
         (
             "Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth\n",
-            "Appearance.sizes.barCenterSideModuleWidthShortened : [Appearance.sizes.barCenterSideModuleWidth, 540, 740, 880][telemetryTier]\n"
+            "Appearance.sizes.barCenterSideModuleWidthShortened : [Appearance.sizes.barCenterSideModuleWidth, 500, 740, 880][telemetryTier]\n"
             "    readonly property int telemetryTier: (!Config.options.bar.verbose || !(screen?.width >= 1800)) ? 0 : screen.width < 2500 ? 1 : screen.width < 3000 ? 2 : 3\n",
         ),
         (
             """            Resources {
                 alwaysShowAllResources: root.useShortenedForm === 2
 """,
-            """            TelemetryCluster {
+            """            Item { // Keeps the readings next to the workspaces
+                visible: root.useShortenedForm < 2
+                Layout.fillWidth: true
+            }
+
+            TelemetryCluster {
                 tier: root.telemetryTier
 """,
         ),
-        ("            Media {\n", "            NowPlaying {\n"),
+        (
+            """            Media {
+                visible: root.useShortenedForm < 2
+                Layout.fillWidth: true
+""",
+            """            LinkCluster {
+                visible: root.useShortenedForm === 0
+                tier: root.telemetryTier
+                Layout.fillWidth: false
+                Layout.leftMargin: root.telemetryTier > 1 ? 10 : 4
+                Layout.rightMargin: root.telemetryTier > 1 ? 14 : 4
+""",
+        ),
         (
             """                ClockWidget {
                     showDate:""",
             """                MissionClock {
                     showMissionTime: root.telemetryTier > 0
+                    Layout.maximumWidth: implicitWidth
+                    Layout.minimumWidth: implicitWidth
+                    Layout.leftMargin: root.telemetryTier > 1 ? 14 : 4
                     showDate:""",
         ),
         (
             "                UtilButtons {\n",
-            """                LinkCluster {
-                    visible: root.useShortenedForm === 0
-                    tier: root.telemetryTier
+            """                NowPlaying {
+                    visible: root.useShortenedForm < 2
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 32
+                    Layout.leftMargin: root.telemetryTier > 1 ? 18 : 4
+                }
+
+                VolumeTank {
+                    visible: root.telemetryTier > 1
                     Layout.rightMargin: 14
                 }
 

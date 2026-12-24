@@ -1,9 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.modules.common
-import qs.services
 
-/** Disks, network and volume on the right of the clock. */
+/** Disks and network, after the processor and memory readings. */
 RowLayout {
     id: root
 
@@ -34,28 +32,18 @@ RowLayout {
         }
     }
     RateGauge {
-        visible: root.tier === 1 || (root.tier === 0 && !Battery.available)
+        visible: root.tier < 3
         label: "NET"
         rate: Telemetry.totalRate
     }
     RateGauge {
-        visible: root.tier >= 2
+        visible: root.tier >= 3
         label: "DOWN"
         rate: Telemetry.downloadRate
     }
     RateGauge {
-        visible: root.tier >= 2
+        visible: root.tier >= 3
         label: "UP"
         rate: Telemetry.uploadRate
-    }
-    TankRow {
-        visible: root.tier >= 3 && !Battery.available // the battery takes its place
-        Layout.alignment: Qt.AlignVCenter
-        label: "VOL"
-        labelWidth: 24
-        barWidth: 44
-        value: Audio.value
-        detail: Audio.sink?.audio?.muted ? "MUTED" : `${Math.round(Audio.value * 100)}%`
-        detailTemplate: "MUTED"
     }
 }

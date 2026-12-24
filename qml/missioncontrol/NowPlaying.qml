@@ -54,6 +54,7 @@ MouseArea {
     }
 
     Column {
+        visible: root.width >= dial.width + 60
         anchors {
             left: dial.right
             leftMargin: 6

@@ -9,6 +9,7 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 ![Lock screen](docs/lock.png)
 
 - Pure black and white, square corners, 1px borders, no blur, shadow or transparency
+- System readings left of the workspaces; date, time, mission counter, media, volume, controls and weather on the right
 - An engine cluster for the CPU: one dot per thread, lit by its load
 - Arc gauges for things that change fast (GPU, network) and tank bars for things that fill up (memory, video memory, disks, volume, battery)
 - A media dial that shows track progress; click it for the controls
@@ -62,9 +63,9 @@ Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
   | Width | Gauges |
   |---|---|
   | 3000 and up | Everything |
-  | 2500 to 2999 | No volume |
-  | 1800 to 2499 | CPU, memory, disk and one network gauge |
-  | Below 1800 | CPU, memory, disk, battery, and network if there is no battery. No weather. The counter shows only while a timer runs |
+  | 2500 to 2999 | One network gauge instead of two |
+  | 1800 to 2499 | CPU, memory, disk and one network gauge. No volume |
+  | Below 1800 | The same, without weather or track titles. The counter shows only while a timer runs |
 
 - The GPU gauges need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
 - The desktop readouts replace the stock desktop clock and weather. Turn the desktop clock on in the settings to hide them.
