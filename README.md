@@ -97,9 +97,13 @@ Laptops also get a battery gauge with the time left.
 
 Run `./mission-control status`, then `qs -c ii log`. If the shell did not load, the stock files are already back. [Open an issue](https://github.com/dcbert/ii-mission-control/issues/new/choose) with both outputs. To work on the theme, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Licence
+
+[GPL-3.0](LICENSE), like illogical-impulse: `edits.py` quotes parts of its files, and some widgets are modelled on its own. The D-DIN fonts have their own licence, the SIL Open Font License 1.1 (`fonts/OFL-1.1.txt`).
+
 ## Credits
 
 - [end-4](https://github.com/end-4) and contributors for illogical-impulse, which this theme builds on
-- [Datto](https://www.datto.com/fonts/d-din) for the D-DIN fonts, under the SIL Open Font License 1.1 (`fonts/OFL-1.1.txt`)
+- [Datto](https://www.datto.com/fonts/d-din) for the D-DIN fonts
 
 This is a fan-made project. It is not affiliated with SpaceX and contains no SpaceX logos or images.
