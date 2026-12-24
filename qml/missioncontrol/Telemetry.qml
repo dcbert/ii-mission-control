@@ -19,6 +19,9 @@ Singleton {
     property bool hasTemperature: tempFile.path != ""
     property real temperature: 0 // °C
     property var lastNet: null
+    property list<real> coreLoads: [] // 0..1 for each CPU thread
+    property var lastCores: []
+    property real mediaX: -1 // Where the media dial starts, for its popup
 
     readonly property real totalRate: downloadRate + uploadRate
 
@@ -106,12 +109,29 @@ Singleton {
         }
     }
 
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
+    function readCores(): void {
+        const now = [];
+        const loads = [];
+        for (const line of coreFile.text().split("\n")) {
+            if (!/^cpu\d/.test(line)) continue;
+            const v = line.split(/\s+/).slice(1, 9).map(Number);
+            const total = v.reduce((a, b) => a + b, 0);
+            const idle = v[3] + v[4];
+            const last = lastCores[now.length];
+            now.push({ total: total, idle: idle });
+            const span = last ? total - last.total : 0;
+            loads.push(span > 0 ? Math.max(0, Math.min(1, 1 - (idle - last.idle) / span)) : 0);
+        }
+        lastCores = now;
+        coreLoads = loads;
+    }
+
+    // Follows the shell's own resource poll, so everything redraws in one frame
+    Connections {
+        target: ResourceUsage
+        function onCpuUsageHistoryChanged() {
+            coreFile.reload();
+            root.readCores();
             netFile.reload();
             root.readNetwork();
             if (root.hasTemperature) {
@@ -120,6 +140,8 @@ Singleton {
             }
         }
     }
+
+    FileView { id: coreFile; path: "/proc/stat"; blockLoading: true }
 
     Timer {
         interval: 60000
@@ -140,7 +162,7 @@ Singleton {
     // Skipped on battery-powered machines: polling would keep a laptop's NVIDIA GPU awake
     Process {
         running: !Battery.available
-        command: ["sh", "-c", "command -v nvidia-smi >/dev/null && exec nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits --id=0 --loop=2"]
+        command: ["sh", "-c", "command -v nvidia-smi >/dev/null && exec nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits --id=0 --loop=3"]
         stdout: SplitParser {
             onRead: line => {
                 const values = line.split(",").map(Number);

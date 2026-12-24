@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.services
 
 /**
  * Launch-broadcast style gauge: an open 270° arc with the reading inside,
@@ -21,9 +22,18 @@ Item {
 
     readonly property color ink: warning ? Appearance.colors.colError : Appearance.m3colors.m3onBackground
     readonly property real arcSize: 32
-    property real shownValue: Math.max(0, Math.min(1, value || 0))
+    // Small changes are skipped and medium ones jump: every animated frame redraws the whole bar
+    property real shownValue: 0
+    onValueChanged: {
+        const target = Math.max(0, Math.min(1, value || 0));
+        const change = Math.abs(target - shownValue);
+        if (change < 0.01 && target > 0) return;
+        sweep.enabled = change >= 0.05 && !Battery.available;
+        shownValue = target;
+    }
     Behavior on shownValue {
-        NumberAnimation { duration: 600; easing.type: Easing.OutCubic }
+        id: sweep
+        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
     }
 
     implicitWidth: arcSize + (showDetail ? textColumn.width + 6 : 0)

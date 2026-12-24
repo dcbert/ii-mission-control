@@ -5,12 +5,24 @@ import qs.modules.common.widgets
 import qs.modules.ii.bar
 import qs.services
 
-/** Local time and date, plus a T+ counter that runs from boot. */
+/**
+ * Local time and date, plus a mission counter: T- while a Pomodoro runs,
+ * T+ while the stopwatch runs, and time since boot otherwise.
+ */
 Item {
     id: root
 
     property bool showDate: true
     property bool showMissionTime: true
+
+    // Without room for both, a running timer takes the clock's place and the time moves to its caption
+    readonly property bool compact: counting && !showMissionTime
+    readonly property bool counting: TimerService.pomodoroRunning || TimerService.stopwatchRunning
+    readonly property string counterLabel: TimerService.pomodoroRunning ? (TimerService.pomodoroBreak ? "Break" : "Focus")
+        : TimerService.stopwatchRunning ? "Stopwatch" : "Uptime"
+    readonly property string counter: TimerService.pomodoroRunning ? `T-${Telemetry.missionTime(TimerService.pomodoroSecondsLeft)}`
+        : TimerService.stopwatchRunning ? `T+${Telemetry.missionTime(TimerService.stopwatchTime / 100)}`
+        : `T+${Telemetry.missionTime(Telemetry.uptimeSeconds)}`
 
     implicitWidth: row.implicitWidth
     implicitHeight: Appearance.sizes.barHeight
@@ -29,16 +41,15 @@ Item {
         spacing: 14
 
         Column {
+            visible: !root.compact
             Layout.alignment: Qt.AlignVCenter
             Caption {
                 visible: root.showDate
                 text: DateTime.longDate
             }
-            StyledText {
+            FixedText {
                 text: DateTime.time
-                color: Appearance.m3colors.m3onBackground
-                font.pixelSize: root.showDate ? 16 : 18
-                font.weight: Font.Bold
+                pixelSize: root.showDate ? 16 : 18
             }
         }
 
@@ -50,24 +61,14 @@ Item {
         }
 
         Column {
-            visible: root.showMissionTime
+            id: counterColumn
+            visible: root.showMissionTime || root.counting
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: Math.ceil(missionMetrics.advanceWidth)
             Caption {
-                text: "Uptime"
+                text: root.compact ? `${DateTime.time}  ${root.counterLabel}` : root.counterLabel
             }
-            StyledText {
-                text: `T+${Telemetry.missionTime(Telemetry.uptimeSeconds)}`
-                color: Appearance.m3colors.m3onBackground
-                font.pixelSize: 16
-                font.weight: Font.Bold
-            }
-            TextMetrics {
-                id: missionMetrics
-                text: Telemetry.uptimeSeconds >= 86400 ? "T+00D 00:00:00" : "T+00:00:00"
-                font.family: Appearance.font.family.main
-                font.pixelSize: 16
-                font.weight: Font.Bold
+            FixedText {
+                text: root.counter
             }
         }
     }

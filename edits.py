@@ -69,7 +69,7 @@ EDITS = {
         ),
         (
             "Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth\n",
-            "Appearance.sizes.barCenterSideModuleWidthShortened : [Appearance.sizes.barCenterSideModuleWidth, 520, 720, 880][telemetryTier]\n"
+            "Appearance.sizes.barCenterSideModuleWidthShortened : [Appearance.sizes.barCenterSideModuleWidth, 540, 740, 880][telemetryTier]\n"
             "    readonly property int telemetryTier: (!Config.options.bar.verbose || !(screen?.width >= 1800)) ? 0 : screen.width < 2500 ? 1 : screen.width < 3000 ? 2 : 3\n",
         ),
         (
@@ -91,12 +91,18 @@ EDITS = {
         (
             "                UtilButtons {\n",
             """                LinkCluster {
+                    visible: root.useShortenedForm === 0
                     tier: root.telemetryTier
                     Layout.rightMargin: 14
                 }
 
                 UtilButtons {
 """,
+        ),
+        ("                BatteryIndicator {\n", "                PowerGauge {\n"),
+        (
+            "active: Config.options.bar.weather.enable\n",
+            "active: Config.options.bar.weather.enable && root.telemetryTier > 0 // no room on small screens\n",
         ),
         (
             """                id: leftSidebarButton
@@ -107,6 +113,8 @@ EDITS = {
         ),
     ],
     "modules/ii/bar/Workspaces.qml": [
+        ("            blurEnabled: true\n", "            blurEnabled: false // dim only\n"),
+        ("brightness: -0.1 * root.specialBlur", "brightness: -0.6 * root.specialBlur"),
         ("radius: root.activeWorkspaceSize / 2", "radius: 0 // square hover"),
         ("radius: indicatorThickness / 2", "radius: 0 // square indicator"),
         (
@@ -178,11 +186,81 @@ EDITS = {
     ],
     "modules/ii/mediaControls/PlayerControl.qml": [
         ("root.player?.isPlaying ? Appearance?.rounding.normal : size / 2", "0 // square"),
+        (
+            """    property QtObject blendedColors: AdaptedMaterialScheme {
+        color: artDominantColor
+    }
+""",
+            """    property QtObject blendedColors: Appearance.colors
+""",
+        ),
+        ("            id: blurredArt\n", "            id: blurredArt\n            visible: false // no tinted backdrop\n"),
+        ("wavy: root.player?.isPlaying\n", "wavy: false\n"),
+    ],
+    "modules/ii/mediaControls/MediaControls.qml": [
+        ("import qs.modules.common\n", "import qs.modules.common\nimport qs.modules.ii.missioncontrol\n"),
+        (
+            "Appearance.sizes.barHeight : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)",
+            "Appearance.sizes.barHeight : Telemetry.mediaX >= 0 ? Math.min(Telemetry.mediaX - Appearance.sizes.elevationMargin, panelWindow.screen.width - widgetWidth) : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)",
+        ),
     ],
     "modules/ii/overlay/StyledOverlayWidget.qml": SQUARE_BUTTON,
     "modules/ii/overlay/recorder/Recorder.qml": SQUARE_BUTTON,
     "modules/ii/overlay/notes/NotesContent.qml": SQUARE_BUTTON,
     "modules/ii/wallpaperSelector/WallpaperSelectorContent.qml": SQUARE_BUTTON,
+    "modules/common/widgets/StyledRectangularShadow.qml": [
+        ("blur: 0.9 * Appearance.sizes.elevationMargin", "blur: 0 // a hard 1px frame instead of a shadow"),
+        ("offset: Qt.vector2d(0.0, 1.0)", "offset: Qt.vector2d(0, 0)"),
+        ("color: Appearance.colors.colShadow", "color: Appearance.colors.colOutline"),
+    ],
+    "modules/common/widgets/shapes/ShapeCanvas.qml": [
+        (
+            """        ctx.clearRect(0, 0, width, height);
+        if (!root.morph)
+""",
+            """        ctx.clearRect(0, 0, width, height);
+        ctx.fillRect(0, 0, width, height); // every shape is a square
+        if (true)
+            return;
+        if (!root.morph)
+""",
+        ),
+    ],
+    "modules/common/widgets/FloatingActionButton.qml": [("buttonRadius: baseSize / 14 * 4", "buttonRadius: 0 // square")],
+    "modules/common/widgets/StyledSlider.qml": [
+        (
+            """trackRadius: trackWidth >= StyledSlider.Configuration.XL ? 21
+        : trackWidth >= StyledSlider.Configuration.L ? 12
+        : trackWidth >= StyledSlider.Configuration.M ? 9
+        : trackWidth >= StyledSlider.Configuration.S ? 6
+        : height / 2
+""",
+            "trackRadius: 0 // square\n",
+        ),
+        ("unsharpenRadius: Appearance.rounding.unsharpen", "unsharpenRadius: 0 // no rounding"),
+        ("wavy: configuration === StyledSlider.Configuration.Wavy", "wavy: false"),
+    ],
+    "modules/common/widgets/NotificationAppIcon.qml": [
+        ("color: isUrgent ? Appearance.colors.colPrimaryContainer", "color: isUrgent ? Appearance.colors.colError"),
+        ("color: isUrgent ? Appearance.colors.colOnPrimaryContainer", "color: isUrgent ? Appearance.colors.colOnError"),
+    ],
+    "modules/common/widgets/NotificationGroup.qml": [
+        (
+            """        target: background
+        visible: popup
+""",
+            """        target: background
+        visible: popup
+        color: root.notifications.some(n => n.urgency === NotificationUrgency.Critical.toString()) ? Appearance.colors.colError : Appearance.colors.colOutline
+""",
+        ),
+    ],
+    "scripts/colors/generate_colors_material.py": [
+        (
+            "boost_chroma_tone(hex_to_argb(material_colors['surfaceContainerLow']), 1.2, 0.95)\n",
+            "boost_chroma_tone(hex_to_argb(material_colors['surfaceContainerLow']), 1.2, 0.95) if not darkmode else hex_to_argb('#000000')\n",
+        ),
+    ],
     "modules/common/widgets/WindowDialog.qml": [
         ("contentColumn.implicitHeight + dialogBackground.radius * 2", "contentColumn.implicitHeight + 23 * 2"),
         ("margins: dialogBackground.radius", "margins: 23 // dialog padding"),

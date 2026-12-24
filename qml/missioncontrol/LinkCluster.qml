@@ -3,14 +3,13 @@ import QtQuick.Layouts
 import qs.modules.common
 import qs.services
 
-/** Disk, network and volume gauges on the right of the clock. */
+/** Disks, network and volume on the right of the clock. */
 RowLayout {
     id: root
 
     property int tier: 0
 
-    visible: tier > 0
-    spacing: 14
+    spacing: tier > 1 ? 18 : 12
 
     component RateGauge: TelemetryGauge {
         property real rate: 0
@@ -20,18 +19,22 @@ RowLayout {
         detailTemplate: "MB/S"
     }
 
-    DiskGauge {
+    Column {
         visible: root.tier >= 2
-        disk: Telemetry.rootDisk
-        label: Telemetry.homeDisk ? "ROOT" : "DISK"
-    }
-    DiskGauge {
-        visible: root.tier >= 3 && Telemetry.homeDisk !== null
-        disk: Telemetry.homeDisk
-        label: "HOME"
+        Layout.alignment: Qt.AlignVCenter
+
+        DiskRow {
+            label: Telemetry.homeDisk ? "ROOT" : "DISK"
+            disk: Telemetry.rootDisk
+        }
+        DiskRow {
+            visible: Telemetry.homeDisk !== null
+            label: "HOME"
+            disk: Telemetry.homeDisk
+        }
     }
     RateGauge {
-        visible: root.tier === 1
+        visible: root.tier === 1 || (root.tier === 0 && !Battery.available)
         label: "NET"
         rate: Telemetry.totalRate
     }
@@ -45,11 +48,14 @@ RowLayout {
         label: "UP"
         rate: Telemetry.uploadRate
     }
-    TelemetryGauge {
-        visible: root.tier >= 3
+    TankRow {
+        visible: root.tier >= 3 && !Battery.available // the battery takes its place
+        Layout.alignment: Qt.AlignVCenter
         label: "VOL"
+        labelWidth: 24
+        barWidth: 44
         value: Audio.value
-        detail: Audio.sink?.audio?.muted ? "MUTED" : "ON"
+        detail: Audio.sink?.audio?.muted ? "MUTED" : `${Math.round(Audio.value * 100)}%`
         detailTemplate: "MUTED"
     }
 }

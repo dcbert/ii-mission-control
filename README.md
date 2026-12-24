@@ -7,13 +7,15 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 ![Lock screen](docs/lock.png)
 
 - Pure black and white, square corners, 1px borders, no blur, shadow or transparency
-- Telemetry in the top bar: arc gauges for CPU, GPU, video memory, memory, disks, download, upload and volume
+- An engine cluster for the CPU: one dot per thread, lit by its load
+- Arc gauges for things that change fast (GPU, network) and tank bars for things that fill up (memory, video memory, disks, volume, battery)
 - A media dial that shows track progress; click it for the controls
-- A `T+` counter that runs from boot, next to the local time
+- A mission counter next to the local time: `T-` while a Pomodoro runs, `T+` for the stopwatch, and time since boot otherwise
 - Workspaces drawn as events on a timeline
 - A matching hyprlock lock screen with the time, `T+` counter and system readings
 - D-DIN type, sharp icons and an original 4K wallpaper
-- Terminal, GTK, Qt and lock screen colours follow in greyscale
+- GTK, Qt and lock screen colours follow in greyscale. The terminal is pure black with normal ANSI colours
+- Red is kept for warnings, such as a nearly full disk or a critical notification
 
 Not affiliated with SpaceX. It contains no SpaceX logos or images.
 
@@ -43,9 +45,9 @@ No root needed. Your previous settings and wallpaper are saved.
 Updating illogical-impulse overwrites its Quickshell files. A systemd user unit notices this and applies the theme again about 10 seconds later.
 
 - The edits in `edits.py` only apply where the stock text still matches. A file that changed too much is left as it is, and you get a notification.
-- After each change the tool checks that the running shell loaded. If it did not, the shell files are restored.
+- After each change the tool checks that the running shell loaded. If it did not, if the bar is missing or if a widget reports errors, the shell files are restored.
 
-The lock screen is written to `~/.config/hypr/hyprlock.conf`, which updates leave alone once it exists. Run `install` again after moving to a screen with a different resolution, because its sizes are set at install time.
+The lock screen is written to `~/.config/hypr/hyprlock.conf`, which updates leave alone once it exists. Run `install` again after moving to a screen with a different resolution, because its sizes are set at install time. The same goes for fingerprint unlock, which is turned on if `fprintd` has a finger enrolled for you.
 
 Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
 
@@ -57,9 +59,9 @@ Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
   | Width | Gauges |
   |---|---|
   | 3000 and up | Everything |
-  | 2500 to 2999 | No separate `/home` disk, no volume |
+  | 2500 to 2999 | No volume |
   | 1800 to 2499 | CPU, memory, disk and one network gauge |
-  | Below 1800 | CPU, memory and network without labels, no `T+` counter |
+  | Below 1800 | CPU, memory, disk, battery, and network if there is no battery. No weather. The counter shows only while a timer runs |
 
 - The GPU gauges need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
 - The AI sidebar button is hidden. The sidebar still opens with Super+A or a click on the left side of the bar.

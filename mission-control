@@ -145,6 +145,27 @@ def unpatch_shell(shell):
     shutil.rmtree(shell / MODULE, ignore_errors=True)
 
 
+def shell_log():
+    """Log lines since the running shell last loaded its files. None if it is not running."""
+    log = run("qs", "-c", "ii", "log")
+    if log.returncode != 0:
+        return None
+    lines = log.stdout.splitlines()
+    starts = [i for i, line in enumerate(lines) if "Reloading configuration" in line]
+    return lines[starts[-1]:] if starts else lines
+
+
+def bar_visible():
+    layers = run("hyprctl", "layers")
+    return layers.returncode == 0 and "quickshell:bar" in layers.stdout
+
+
+def widget_errors():
+    """Errors that mean a widget of this theme uses something the shell no longer has."""
+    fatal = ("ReferenceError", "is not a type", "is not a function", "non-existent property")
+    return [line for line in shell_log() or [] if "missioncontrol" in line and any(f in line for f in fatal)]
+
+
 def load_events():
     """Load results of the running shell, oldest first. None if it is not running."""
     log = run("qs", "-c", "ii", "log")
@@ -180,7 +201,7 @@ def apply_shell(auto=False):
     state = load_state()
     if auto and state.get("rejected") == plan(SHELL)[2]:
         return False
-    before = load_events()
+    before, had_bar = load_events(), bar_visible()
     changed, skipped, signature = patch_shell(SHELL)
     if skipped:
         names = ", ".join(Path(s).name for s in skipped)
@@ -190,6 +211,13 @@ def apply_shell(auto=False):
         print("Shell files already up to date.")
         return True
     ok = shell_survived(before)
+    if ok:
+        for line in widget_errors():
+            print(line)
+            ok = False
+        if had_bar and not bar_visible():
+            print("The top bar did not come back.")
+            ok = False
     if ok is False:
         unpatch_shell(SHELL)
         state["rejected"] = signature
@@ -262,17 +290,26 @@ def uninstall_hypr():
 # ---- Lock screen ----
 
 def screen_scale():
-    """Size relative to a 1080p screen, from the tallest monitor in logical pixels."""
+    """Size relative to a 1080p screen. hyprlock lays out in physical pixels, so monitor scale does not count."""
     try:
         monitors = json.loads(run("hyprctl", "monitors", "-j").stdout)
-        height = max(m["height"] / m["scale"] for m in monitors)
+        # Odd transforms are rotated by 90 degrees
+        height = max(m["width"] if m.get("transform", 0) % 2 else m["height"] for m in monitors)
     except (OSError, ValueError, KeyError):
         return 1.0
     return min(2.0, max(0.7, height / 1080))
 
 
-def lock_config(scale, directory):
+def has_fingerprint():
+    if not shutil.which("fprintd-list"):
+        return False
+    result = run("fprintd-list", os.environ.get("USER", ""))
+    return result.returncode == 0 and "finger" in result.stdout and "no fingers" not in result.stdout.lower()
+
+
+def lock_config(scale, directory, fingerprint=False):
     text = (HERE / "hypr/hyprlock.conf").read_text().replace("@DIR@", str(directory))
+    text = text.replace("@FINGERPRINT@", "true" if fingerprint else "false")
     return re.sub(r"<(-?\d+)>", lambda m: str(round(int(m[1]) * scale)), text)
 
 
@@ -284,7 +321,7 @@ def install_lock(state):
         state["hyprlock"] = HYPRLOCK.read_text() if HYPRLOCK.exists() else MISSING
         save_state(state)
     HYPRLOCK.parent.mkdir(parents=True, exist_ok=True)
-    write(HYPRLOCK, lock_config(screen_scale(), INSTALLED))
+    write(HYPRLOCK, lock_config(screen_scale(), INSTALLED, has_fingerprint()))
 
 
 def uninstall_lock(state):
@@ -314,6 +351,8 @@ def install():
     run("fc-cache", str(FONTS))
 
     settings = json.loads((HERE / "config.json").read_text())
+    if not shutil.which("hyprlock"):
+        settings.pop("lock.useHyprlock")  # Turning it on without hyprlock would leave the screen unlocked
     current = json.loads(SHELL_CONFIG.read_text())
     state = load_state()
     if "settings" not in state:

@@ -72,11 +72,21 @@ class ShellEdits(unittest.TestCase):
             mc.unpatch_shell(self.shell)
         self.assertEqual(differing(SOURCE, self.shell), [])
 
+    def test_missing_bar_restores_files(self):
+        state = Path(self.shell).parent / "state.json"
+        bar = iter([True, False])
+        with mock.patch.multiple(
+            mc, SHELL=self.shell, STATE_FILE=state, load_events=lambda: [], notify=lambda text: None,
+            shell_survived=lambda before: True, widget_errors=lambda: [], bar_visible=lambda: next(bar),
+        ):
+            self.assertFalse(mc.apply_shell())
+        self.assertEqual(differing(SOURCE, self.shell), [])
+
     def test_failed_load_restores_files_and_is_not_retried(self):
         state = Path(self.shell).parent / "state.json"
         with mock.patch.multiple(
             mc, SHELL=self.shell, STATE_FILE=state, load_events=lambda: [], notify=lambda text: None,
-            shell_survived=lambda before: False,
+            shell_survived=lambda before: False, bar_visible=lambda: True,
         ):
             self.assertFalse(mc.apply_shell())
             self.assertEqual(differing(SOURCE, self.shell), [])
@@ -87,9 +97,15 @@ class ShellEdits(unittest.TestCase):
 class LockScreen(unittest.TestCase):
     def test_config_has_no_placeholders_left(self):
         text = mc.lock_config(2, Path("/x"))
-        self.assertNotRegex(text, r"<-?\d+>|@DIR@")
+        self.assertNotRegex(text, r"<-?\d+>|@[A-Z]+@")
         self.assertIn("size = 680, 96", text)
         self.assertIn("path = /x/assets/wallpaper.png", text)
+
+
+    def test_scale_uses_physical_pixels(self):
+        monitors = '[{"width": 2560, "height": 1600, "scale": 1.6, "transform": 0}]'
+        with mock.patch.object(mc, "run", lambda *cmd: mock.Mock(stdout=monitors)):
+            self.assertAlmostEqual(mc.screen_scale(), 1600 / 1080)
 
 
 class Settings(unittest.TestCase):

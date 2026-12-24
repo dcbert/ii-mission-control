@@ -4,8 +4,17 @@ case "$1" in
 date)
     printf '<span letter_spacing="%s">%s</span>\n' "${2:-4000}" "$(date +'%A %d %B' | tr '[:lower:]' '[:upper:]')" ;;
 uptime)
-    awk '{ s = int($1); d = int(s / 86400); if (d) printf "T+%dD ", d; else printf "T+"
-           printf "%02d:%02d:%02d\n", s % 86400 / 3600, s % 3600 / 60, s % 60 }' /proc/uptime ;;
+    # D-DIN digits differ in width, so each gets the spacing it lacks. Widths are in em.
+    awk -v size="${2:-20}" 'BEGIN { split(".493 .329 .468 .495 .499 .484 .494 .431 .512 .494", width, " ") }
+        { s = int($1); d = int(s / 86400)
+          text = (d ? d "D " : "") sprintf("%02d:%02d:%02d", s % 86400 / 3600, s % 3600 / 60, s % 60)
+          out = "T+"
+          for (i = 1; i <= length(text); i++) {
+              c = substr(text, i, 1)
+              if (c ~ /[0-9]/) out = out sprintf("<span letter_spacing=\"%d\">%s</span>", (.512 - width[c + 1]) * size * 1024, c)
+              else out = out c
+          }
+          print out }' /proc/uptime ;;
 cpu)
     for sensor in coretemp k10temp zenpower cpu_thermal; do
         for dir in /sys/class/hwmon/hwmon*; do

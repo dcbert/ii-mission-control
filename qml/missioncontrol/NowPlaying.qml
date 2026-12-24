@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs
 import qs.modules.common
@@ -27,9 +29,18 @@ MouseArea {
             MprisController.next();
     }
 
+    Connections {
+        target: GlobalStates
+        function onMediaControlsOpenChanged() {
+            const window = root.QsWindow.window;
+            if (GlobalStates.mediaControlsOpen && window?.screen?.name === Hyprland.focusedMonitor?.name)
+                Telemetry.mediaX = root.mapToItem(null, 0, 0).x;
+        }
+    }
+
     Timer {
         running: root.player?.playbackState === MprisPlaybackState.Playing
-        interval: 1000
+        interval: 3000
         repeat: true
         onTriggered: root.player?.positionChanged()
     }
