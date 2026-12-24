@@ -6,8 +6,8 @@ import qs.modules.common.widgets
 import qs.services
 
 /**
- * Launch-broadcast overlay for the bottom of the desktop: processor on the left,
- * network on the right, mission counter and the events of the day in the middle.
+ * Launch-broadcast overlay for the bottom of the desktop: system readings on the left,
+ * mission counter and the events of the day in the middle, date, time and weather on the right.
  * It takes the place of the desktop clock; enabling that clock hides this.
  */
 Item {
@@ -155,7 +155,7 @@ Item {
         y: root.picture.y + root.picture.height * curve(0.7916, 0.40, 0.30) - height / 2
     }
 
-    Row { // Processor
+    Row { // System readings
         anchors {
             left: parent.left
             bottom: parent.bottom
@@ -172,6 +172,7 @@ Item {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.round(84 * root.u) // Keeps the next dial in place
             spacing: Math.round(8 * root.u)
             Reading {
                 visible: Telemetry.hasTemperature
@@ -188,17 +189,6 @@ Item {
                 text: `${Math.round(Telemetry.gpuUsage * 100)}%`
             }
         }
-    }
-
-    Row { // Network
-        anchors {
-            right: parent.right
-            bottom: parent.bottom
-            rightMargin: Math.round(56 * root.u)
-            bottomMargin: Math.round(40 * root.u)
-        }
-        spacing: Math.round(24 * root.u)
-        layoutDirection: Qt.RightToLeft
         Dial {
             label: "Network"
             value: Telemetry.rateLevel(Telemetry.totalRate)
@@ -207,7 +197,6 @@ Item {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(92 * root.u) // The rates change length all the time
             spacing: Math.round(8 * root.u)
             Reading {
                 label: "Down"
@@ -218,9 +207,49 @@ Item {
                 text: `${Telemetry.rateValue(Telemetry.uploadRate)} ${Telemetry.rateUnit(Telemetry.uploadRate)}`
             }
             Reading {
-                visible: Config.options.bar.weather.enable
+                visible: Telemetry.rootDisk !== null
+                label: "Disk free"
+                text: Telemetry.rootDisk ? Telemetry.sizeText(Telemetry.rootDisk.free) : ""
+                warning: Telemetry.rootDisk ? Telemetry.rootDisk.used / (Telemetry.rootDisk.used + Telemetry.rootDisk.free) >= 0.9 : false
+            }
+        }
+    }
+
+    Column { // Date, time and weather
+        anchors {
+            right: parent.right
+            bottom: parent.bottom
+            rightMargin: Math.round(56 * root.u)
+            bottomMargin: Math.round(48 * root.u)
+        }
+        spacing: Math.round(10 * root.u)
+        Column {
+            anchors.right: parent.right
+            Caption {
+                anchors.right: parent.right
+                text: Qt.locale().toString(root.now, "dddd d MMMM")
+            }
+            FixedText {
+                anchors.right: parent.right
+                text: DateTime.time
+                pixelSize: Math.round(52 * root.u)
+            }
+        }
+        Row {
+            visible: Config.options.bar.weather.enable
+            anchors.right: parent.right
+            spacing: Math.round(28 * root.u)
+            Reading {
                 label: "Outside"
                 text: Weather.data?.temp ?? ""
+            }
+            Reading {
+                label: "Feels like"
+                text: Weather.data?.tempFeelsLike ?? ""
+            }
+            Reading {
+                label: "Wind"
+                text: String(Weather.data?.wind ?? "").toUpperCase()
             }
         }
     }
@@ -246,7 +275,7 @@ Item {
         id: timeline
         readonly property real line: root.even(2 * root.u)
         readonly property real dot: root.even(10 * root.u)
-        width: Math.round(Math.min(760 * root.u, root.width - 700 * root.u))
+        width: Math.round(620 * root.u)
         height: dot
         anchors {
             horizontalCenter: parent.horizontalCenter

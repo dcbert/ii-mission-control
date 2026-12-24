@@ -15,7 +15,7 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 - A media dial that shows track progress; click it for the controls
 - A mission counter next to the local time: `T-` while a Pomodoro runs, `T+` for the stopwatch, and time since boot otherwise
 - Workspaces drawn as events on a timeline
-- A desktop laid out like a launch broadcast: processor and network dials, the mission counter, and a timeline of the day with sunrise, sunset and boot. A marker climbs the ascent track on the wallpaper through the day, or through a Pomodoro while one runs
+- A desktop laid out like a launch broadcast: processor and network dials on the left, the mission counter above a timeline of the day with sunrise, sunset and boot, and date, time and weather on the right. A marker climbs the ascent track on the wallpaper through the day, or through a Pomodoro while one runs
 - A matching hyprlock lock screen with the time, `T+` counter and system readings
 - D-DIN type, sharp icons and an original 4K wallpaper
 - GTK, Qt and lock screen colours follow in greyscale. The terminal is pure black with normal ANSI colours
