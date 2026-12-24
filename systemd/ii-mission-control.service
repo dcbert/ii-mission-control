@@ -1,0 +1,9 @@
+[Unit]
+Description=Re-apply the Mission Control theme
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/ii-mission-control/mission-control auto
+
+[Install]
+WantedBy=default.target

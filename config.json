@@ -1,0 +1,19 @@
+{
+  "appearance.extraBackgroundTint": false,
+  "appearance.fakeScreenRounding": 0,
+  "appearance.fonts.main": "D-DIN",
+  "appearance.fonts.numbers": "D-DIN",
+  "appearance.fonts.title": "D-DIN",
+  "appearance.fonts.expressive": "D-DIN Condensed",
+  "appearance.palette.accentColor": "",
+  "appearance.palette.type": "scheme-monochrome",
+  "appearance.transparency.enable": false,
+  "appearance.transparency.automatic": false,
+  "appearance.transparency.backgroundTransparency": 0,
+  "appearance.transparency.contentTransparency": 0,
+  "background.widgets.clock.style": "digital",
+  "background.widgets.clock.digital.font.family": "D-DIN",
+  "bar.borderless": true,
+  "bar.cornerStyle": 2,
+  "bar.showBackground": true
+}

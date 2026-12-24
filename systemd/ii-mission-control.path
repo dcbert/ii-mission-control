@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for illogical-impulse updates that reset the Mission Control theme
+
+[Path]
+PathChanged=%h/.config/quickshell/ii/modules/common/Appearance.qml
+PathChanged=%h/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""ii-mission-control: brutalist dark theme for the illogical-impulse Quickshell desktop."""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.dont_write_bytecode = True
+from edits import EDITS  # noqa: E402
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+
+SHELL = CONFIG / "quickshell/ii"
+SHELL_CONFIG = CONFIG / "illogical-impulse/config.json"
+HYPR_CUSTOM = CONFIG / "hypr/custom"
+INSTALLED = DATA / "ii-mission-control"
+FONTS = DATA / "fonts/ii-mission-control"
+UNITS = CONFIG / "systemd/user"
+STATE_FILE = STATE / "ii-mission-control.json"
+MODULE = "modules/ii/missioncontrol"
+UNIT = "ii-mission-control"
+PAYLOAD = ["mission-control", "edits.py", "config.json", "qml", "hypr", "fonts", "assets", "systemd"]
+MARK_BEGIN, MARK_END = "-- BEGIN II-MISSION-CONTROL\n", "-- END II-MISSION-CONTROL\n"
+HYPR_BLOCK = f'{MARK_BEGIN}require("custom.mission_control")\n{MARK_END}'
+MISSING = "__missing__"
+
+
+def write(path, text):
+    """Replace a file in one step, keeping its permissions."""
+    tmp = path.with_name(path.name + ".mc-tmp")
+    tmp.write_text(text)
+    if path.exists():
+        shutil.copymode(path, tmp)
+    tmp.replace(path)
+
+
+def load_state():
+    return json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+
+
+def save_state(state):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    write(STATE_FILE, json.dumps(state, indent=2) + "\n")
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def notify(text):
+    print(text)
+    if shutil.which("notify-send"):
+        run("notify-send", "-a", "Mission Control", "Mission Control theme", text)
+
+
+# ---- Quickshell files ----
+
+def revert_text(text, edits):
+    for old, new in reversed(edits):
+        text = text.replace(new, old)
+    return text
+
+
+def patch_text(text, edits):
+    """Return the edited text, or None if the stock file no longer matches."""
+    text = revert_text(text, edits)
+    for old, new in edits:
+        if old not in text:
+            return None
+        text = text.replace(old, new)
+    return text
+
+
+def plan(shell):
+    """Return ({path: new text}, [paths that no longer match], signature of the stock files)."""
+    changes, skipped, digest = {}, [], hashlib.sha256()
+    for rel, edits in EDITS.items():
+        path = shell / rel
+        text = path.read_text() if path.exists() else ""
+        digest.update(revert_text(text, edits).encode())
+        patched = patch_text(text, edits) if text else None
+        if patched is None:
+            skipped.append(rel)
+        elif patched != text:
+            changes[path] = patched
+    return changes, skipped, digest.hexdigest()
+
+
+def module_is_current(shell):
+    target = shell / MODULE
+    sources = list((HERE / "qml/missioncontrol").glob("*.qml"))
+    return all((target / s.name).exists() and (target / s.name).read_bytes() == s.read_bytes() for s in sources)
+
+
+def patch_shell(shell):
+    changes, skipped, signature = plan(shell)
+    changed = bool(changes) or not module_is_current(shell)
+    if changed:
+        (shell / MODULE).mkdir(parents=True, exist_ok=True)
+        for source in (HERE / "qml/missioncontrol").glob("*.qml"):
+            write(shell / MODULE / source.name, source.read_text())
+        for path, text in changes.items():
+            write(path, text)
+    return changed, skipped, signature
+
+
+def unpatch_shell(shell):
+    for rel, edits in EDITS.items():
+        path = shell / rel
+        if path.exists():
+            text = path.read_text()
+            stock = revert_text(text, edits)
+            if stock != text:
+                write(path, stock)
+    shutil.rmtree(shell / MODULE, ignore_errors=True)
+
+
+def load_events():
+    """Load results of the running shell, oldest first. None if it is not running."""
+    log = run("qs", "-c", "ii", "log")
+    if log.returncode != 0:
+        return None
+    return [
+        "Configuration Loaded" in line
+        for line in log.stdout.splitlines()
+        if "Configuration Loaded" in line or "Failed to load configuration" in line
+    ]
+
+
+def shell_survived(before, timeout=20):
+    """True or False once the running shell has reloaded, None if that was not seen."""
+    if before is None:
+        return None
+    deadline, seen, last_change = time.time() + timeout, len(before), time.time()
+    events = before
+    while time.time() < deadline:
+        time.sleep(0.5)
+        events = load_events()
+        if events is None:
+            return False
+        if len(events) != seen:
+            seen, last_change = len(events), time.time()
+        elif seen > len(before) and time.time() - last_change > 3:
+            break
+    return events[-1] if len(events) > len(before) else None
+
+
+def apply_shell(auto=False):
+    """Patch the shell, then undo it if the shell no longer loads."""
+    state = load_state()
+    if auto and state.get("rejected") == plan(SHELL)[2]:
+        return False
+    before = load_events()
+    changed, skipped, signature = patch_shell(SHELL)
+    if skipped:
+        names = ", ".join(Path(s).name for s in skipped)
+        text = f"Left alone because the update changed them: {names}"
+        notify(text) if auto and changed else print(text)
+    if not changed:
+        print("Shell files already up to date.")
+        return True
+    ok = shell_survived(before)
+    if ok is False:
+        unpatch_shell(SHELL)
+        state["rejected"] = signature
+        save_state(state)
+        notify("The shell did not load with the theme, so the shell files were restored. See: qs -c ii log")
+        return False
+    state.pop("rejected", None)
+    save_state(state)
+    message = "Theme applied to the shell." if ok else "Theme written; the shell was not seen reloading, so it is unverified."
+    notify("Theme re-applied after an update.") if auto and ok else print(message)
+    return True
+
+
+# ---- Shell settings ----
+
+def get_key(data, dotted):
+    for part in dotted.split("."):
+        if not isinstance(data, dict) or part not in data:
+            return MISSING
+        data = data[part]
+    return data
+
+
+def set_key(data, dotted, value):
+    *parents, last = dotted.split(".")
+    for part in parents:
+        data = data.setdefault(part, {})
+    if value == MISSING:
+        data.pop(last, None)
+    else:
+        data[last] = value
+
+
+def update_settings(values):
+    data = json.loads(SHELL_CONFIG.read_text())
+    for key, value in values.items():
+        set_key(data, key, value)
+    write(SHELL_CONFIG, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def set_wallpaper(path, mode):
+    result = run(str(SHELL / "scripts/colors/switchwall.sh"), "--mode", mode, "--image", str(path))
+    if result.returncode != 0:
+        print(f"Wallpaper script failed:\n{result.stderr.strip()[-600:]}")
+
+
+# ---- Hyprland ----
+
+def install_hypr():
+    if not (CONFIG / "hypr/hyprland.lua").exists():
+        print("Skipped window borders: this Hyprland setup does not use a Lua config.")
+        return
+    HYPR_CUSTOM.mkdir(parents=True, exist_ok=True)
+    shutil.copy(HERE / "hypr/mission_control.lua", HYPR_CUSTOM / "mission_control.lua")
+    general = HYPR_CUSTOM / "general.lua"
+    text = general.read_text() if general.exists() else ""
+    if MARK_BEGIN not in text:
+        write(general, text.rstrip("\n") + ("\n\n" if text.strip() else "") + HYPR_BLOCK)
+    run("hyprctl", "reload")
+
+
+def uninstall_hypr():
+    general = HYPR_CUSTOM / "general.lua"
+    if general.exists() and HYPR_BLOCK in general.read_text():
+        write(general, general.read_text().replace("\n" + HYPR_BLOCK, "").replace(HYPR_BLOCK, ""))
+    (HYPR_CUSTOM / "mission_control.lua").unlink(missing_ok=True)
+    run("hyprctl", "reload")
+
+
+# ---- Commands ----
+
+def install():
+    for path in (SHELL, SHELL_CONFIG):
+        if not path.exists():
+            sys.exit(f"{path} not found. Install illogical-impulse and start it once first.")
+    if HERE != INSTALLED:
+        shutil.rmtree(INSTALLED, ignore_errors=True)
+        INSTALLED.mkdir(parents=True)
+        for name in PAYLOAD:
+            source = HERE / name
+            (shutil.copytree if source.is_dir() else shutil.copy)(source, INSTALLED / name)
+
+    FONTS.mkdir(parents=True, exist_ok=True)
+    for font in (HERE / "fonts").iterdir():
+        shutil.copy(font, FONTS)
+    run("fc-cache", str(FONTS))
+
+    settings = json.loads((HERE / "config.json").read_text())
+    current = json.loads(SHELL_CONFIG.read_text())
+    state = load_state()
+    if "settings" not in state:
+        dark = "light" not in run("gsettings", "get", "org.gnome.desktop.interface", "color-scheme").stdout
+        state.update(
+            settings={key: get_key(current, key) for key in settings},
+            wallpaper=get_key(current, "background.wallpaperPath"),
+            mode="dark" if dark else "light",
+        )
+    state.pop("rejected", None)
+    save_state(state)
+
+    if not apply_shell():
+        sys.exit("Nothing else was changed.")
+    update_settings(settings)
+    install_hypr()
+    time.sleep(1)
+    set_wallpaper(INSTALLED / "assets/wallpaper.png", "dark")
+
+    UNITS.mkdir(parents=True, exist_ok=True)
+    for unit in (HERE / "systemd").iterdir():
+        shutil.copy(unit, UNITS)
+    run("systemctl", "--user", "daemon-reload")
+    enabled = run("systemctl", "--user", "enable", f"{UNIT}.service", f"{UNIT}.path")
+    started = run("systemctl", "--user", "restart", f"{UNIT}.path")
+    if enabled.returncode or started.returncode:
+        print(f"Auto re-apply could not be enabled:\n{enabled.stderr}{started.stderr}")
+    print("Installed.")
+
+
+def uninstall():
+    run("systemctl", "--user", "disable", "--now", f"{UNIT}.path", f"{UNIT}.service")
+    for suffix in ("path", "service"):
+        (UNITS / f"{UNIT}.{suffix}").unlink(missing_ok=True)
+    run("systemctl", "--user", "daemon-reload")
+    unpatch_shell(SHELL)
+    uninstall_hypr()
+    state = load_state()
+    if "settings" in state:
+        update_settings(state["settings"])
+        wallpaper = state.get("wallpaper")
+        if wallpaper and wallpaper != MISSING and Path(wallpaper).exists():
+            time.sleep(1)
+            set_wallpaper(wallpaper, state.get("mode", "dark"))
+            # switchwall.sh clears the accent colour, so put the settings back once more
+            update_settings(state["settings"])
+    shutil.rmtree(FONTS, ignore_errors=True)
+    shutil.rmtree(INSTALLED, ignore_errors=True)
+    STATE_FILE.unlink(missing_ok=True)
+    print("Removed. Your previous settings and wallpaper are back.")
+
+
+def status():
+    changes, skipped, signature = plan(SHELL)
+    print(f"Themed files:   {len(EDITS) - len(changes) - len(skipped)}/{len(EDITS)}")
+    print(f"Not applied:    {', '.join(p.name for p in changes) or 'none'}")
+    print(f"Not matching:   {', '.join(skipped) or 'none'}")
+    print(f"Widgets:        {'current' if module_is_current(SHELL) else 'missing or outdated'}")
+    print(f"Auto re-apply:  {run('systemctl', '--user', 'is-active', f'{UNIT}.path').stdout.strip()}")
+    if load_state().get("rejected") == signature:
+        print("The shell failed to load with this version, so the theme is paused. Retry with: mission-control apply")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["install", "apply", "auto", "status", "uninstall"])
+    command = parser.parse_args().command
+    if command == "auto":
+        time.sleep(10)  # Let a running dotfiles update finish copying
+        apply_shell(auto=True)
+    elif command == "apply":
+        sys.exit(0 if apply_shell() else 1)
+    else:
+        {"install": install, "status": status, "uninstall": uninstall}[command]()
+
+
+if __name__ == "__main__":
+    main()

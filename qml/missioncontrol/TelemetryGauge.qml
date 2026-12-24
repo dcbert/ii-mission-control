@@ -1,0 +1,105 @@
+import QtQuick
+import QtQuick.Shapes
+import qs.modules.common
+import qs.modules.common.widgets
+
+/**
+ * Launch-broadcast style gauge: an open 270° arc with the reading inside,
+ * and a label with a secondary reading next to it.
+ */
+Item {
+    id: root
+
+    property real value: 0 // 0..1
+    property string reading: Math.round(value * 100).toString()
+    property string label: ""
+    property string detail: ""
+    property string detailTemplate: "00.0 GB" // Reserves width so the bar does not shift
+    property bool showDetail: true
+    property bool warning: false
+
+    readonly property color ink: warning ? Appearance.colors.colError : Appearance.m3colors.m3onBackground
+    readonly property real arcSize: 32
+    property real shownValue: Math.max(0, Math.min(1, value || 0))
+    Behavior on shownValue {
+        NumberAnimation { duration: 600; easing.type: Easing.OutCubic }
+    }
+
+    implicitWidth: arcSize + (showDetail ? textColumn.width + 6 : 0)
+    implicitHeight: Appearance.sizes.baseBarHeight
+
+    component Arc: ShapePath {
+        property real sweep: 270
+        fillColor: "transparent"
+        capStyle: ShapePath.FlatCap
+        PathAngleArc {
+            centerX: root.arcSize / 2
+            centerY: root.arcSize / 2
+            radiusX: root.arcSize / 2 - 1.5
+            radiusY: radiusX
+            startAngle: 135
+            sweepAngle: sweep
+        }
+    }
+
+    Item {
+        id: dial
+        width: root.arcSize
+        height: root.arcSize
+        anchors.verticalCenter: parent.verticalCenter
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            Arc {
+                strokeColor: Appearance.colors.colOutlineVariant
+                strokeWidth: 1
+            }
+            Arc {
+                strokeColor: root.ink
+                strokeWidth: 2.5
+                sweep: Math.max(0.01, 270 * root.shownValue)
+            }
+        }
+
+        StyledText {
+            anchors.centerIn: parent
+            text: root.reading
+            color: root.ink
+            font.family: Appearance.font.family.numbers
+            font.pixelSize: text.length > 2 ? 11 : 13
+            font.weight: Font.Bold
+        }
+    }
+
+    Column {
+        id: textColumn
+        visible: root.showDetail
+        width: Math.ceil(Math.max(labelText.implicitWidth, detailMetrics.advanceWidth))
+        anchors {
+            left: dial.right
+            leftMargin: 6
+            verticalCenter: parent.verticalCenter
+        }
+
+        StyledText {
+            id: labelText
+            text: root.label
+            color: Appearance.colors.colSubtext
+            font.pixelSize: 10
+            font.letterSpacing: 1
+            font.weight: Font.Bold
+        }
+        StyledText {
+            text: root.detail
+            color: root.ink
+            font.pixelSize: 13
+        }
+        TextMetrics {
+            id: detailMetrics
+            text: root.detailTemplate
+            font.family: Appearance.font.family.main
+            font.pixelSize: 13
+        }
+    }
+}

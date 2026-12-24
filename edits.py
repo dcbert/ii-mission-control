@@ -1,0 +1,181 @@
+"""Edits to stock illogical-impulse files: {relative path: [(old, new), ...]}.
+
+Every `old` must occur in the file, and every `new` must be unique enough to be
+reversed. If any edit in a file does not match, the whole file is left alone.
+"""
+
+DIALOG_BLEED = [("-Appearance.rounding.large", "-23 /* dialog padding */")]
+SQUARE_BUTTON = [("buttonRadius: height / 2", "buttonRadius: 0 // square")]
+
+EDITS = {
+    "modules/common/Appearance.qml": [
+        (
+            """        property int unsharpenmore: 6
+        property int verysmall: 8
+        property int small: 12
+        property int normal: 17
+        property int large: 23
+        property int verylarge: 30
+        property int full: 9999
+        property int screenRounding: large
+        property int windowRounding: 18
+""",
+            """        property int unsharpenmore: 0
+        property int verysmall: 0
+        property int small: 0
+        property int normal: 0
+        property int large: 0
+        property int verylarge: 0
+        property int full: 0
+        property int screenRounding: 4 // Also used as spacing; panels subtract 4 for their radius
+        property int windowRounding: 0
+""",
+        ),
+        ('iconMaterial: "Material Symbols Rounded"', 'iconMaterial: "Material Symbols Sharp"'),
+        ("expressiveFastSpatial: [0.42, 1.67, 0.21, 0.90, 1, 1]", "expressiveFastSpatial: [0.2, 0, 0, 1.00, 1, 1]"),
+        ("expressiveDefaultSpatial: [0.38, 1.21, 0.22, 1.00, 1, 1]", "expressiveDefaultSpatial: [0.2, 0, 0, 1.0, 1, 1]"),
+        ("expressiveSlowSpatial: [0.39, 1.29, 0.35, 0.98, 1, 1]", "expressiveSlowSpatial: [0.2, 0, 0, 1, 1, 1]"),
+    ],
+    "services/MaterialThemeLoader.qml": [
+        (
+            """        Appearance.m3colors.darkmode = (Appearance.m3colors.m3background.hslLightness < 0.5)
+""",
+            """        if (Appearance.m3colors.m3background.hslLightness < 0.5) {
+            const missionControl = {
+                background: "#000000", onBackground: "#ffffff",
+                surface: "#000000", surfaceDim: "#000000", surfaceBright: "#2e2e2e",
+                surfaceContainerLowest: "#000000", surfaceContainerLow: "#0a0a0a", surfaceContainer: "#121212",
+                surfaceContainerHigh: "#1a1a1a", surfaceContainerHighest: "#262626",
+                onSurface: "#ffffff", surfaceVariant: "#262626", onSurfaceVariant: "#d0d0d0",
+                inverseSurface: "#ffffff", inverseOnSurface: "#000000",
+                outline: "#8f8f8f", outlineVariant: "#3a3a3a", surfaceTint: "#ffffff",
+                primary: "#ffffff", onPrimary: "#000000", primaryContainer: "#2e2e2e", onPrimaryContainer: "#ffffff",
+                secondary: "#d0d0d0", onSecondary: "#000000", secondaryContainer: "#2e2e2e", onSecondaryContainer: "#ffffff",
+                tertiary: "#b0b0b0", onTertiary: "#000000", tertiaryContainer: "#262626", onTertiaryContainer: "#ffffff",
+                error: "#ff5449", onError: "#000000", errorContainer: "#4a0f0b", onErrorContainer: "#ffdad6"
+            };
+            for (const name in missionControl)
+                Appearance.m3colors[`m3${name}`] = missionControl[name];
+        }
+
+        Appearance.m3colors.darkmode = (Appearance.m3colors.m3background.hslLightness < 0.5)
+""",
+        ),
+    ],
+    "modules/ii/bar/BarContent.qml": [
+        (
+            "import qs.modules.ii.bar.weather\n",
+            "import qs.modules.ii.bar.weather\nimport qs.modules.ii.missioncontrol\n",
+        ),
+        (
+            "Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth\n",
+            "Appearance.sizes.barCenterSideModuleWidthShortened : (!Config.options.bar.verbose || screen?.width < 1800) ? Appearance.sizes.barCenterSideModuleWidth : (screen?.width < 2200) ? 440 : 540\n"
+            "    readonly property bool fullTelemetry: centerSideModuleWidth >= 440\n",
+        ),
+        (
+            """            Resources {
+                alwaysShowAllResources: root.useShortenedForm === 2
+""",
+            """            TelemetryCluster {
+                compact: !root.fullTelemetry
+""",
+        ),
+        (
+            """                ClockWidget {
+                    showDate:""",
+            """                MissionClock {
+                    showMissionTime: root.fullTelemetry
+                    showDate:""",
+        ),
+    ],
+    "modules/ii/bar/Workspaces.qml": [
+        ("radius: root.activeWorkspaceSize / 2", "radius: 0 // square hover"),
+        ("radius: indicatorThickness / 2", "radius: 0 // square indicator"),
+        (
+            "        /////////////////// Occupied indicators ///////////////////\n",
+            """        Rectangle { // Timeline track behind the workspace markers
+            anchors.centerIn: parent
+            width: root.vertical ? 1 : parent.width
+            height: root.vertical ? parent.height : 1
+            color: Appearance.colors.colOutlineVariant
+        }
+
+        /////////////////// Occupied indicators ///////////////////
+""",
+        ),
+    ],
+    "modules/common/widgets/Pill.qml": [("radius: Math.min(width, height) / 2", "radius: 0 // square")],
+    "modules/common/widgets/Toolbar.qml": [("radius: height / 2", "radius: 0 // square")],
+    "modules/common/widgets/ToolbarTabBar.qml": [("radius: height / 2", "radius: 0 // square")],
+    "modules/common/widgets/StyledProgressBar.qml": [("radius: height / 2", "radius: 0 // square")],
+    "modules/common/widgets/ToolbarTabButton.qml": SQUARE_BUTTON,
+    "modules/common/widgets/ButtonGroup.qml": [
+        (
+            """topLeftRadius: rowLayout.children.length > 0 ? (rowLayout.children[0].radius + padding) : 
+        Appearance?.rounding?.small
+""",
+            "topLeftRadius: 0 // square\n",
+        ),
+        (
+            """topRightRadius: rowLayout.children.length > 0 ? (rowLayout.children[rowLayout.children.length - 1].radius + padding) : 
+        Appearance?.rounding?.small
+""",
+            "topRightRadius: 0 // square\n",
+        ),
+    ],
+    "modules/common/widgets/StyledComboBox.qml": SQUARE_BUTTON,
+    "modules/common/widgets/ClippedProgressBar.qml": [("radius: 9999", "radius: 0 // square")],
+    "modules/common/widgets/StyledScrollBar.qml": [("radius: width / 2", "radius: 0 // square")],
+    "modules/common/widgets/KeyboardKey.qml": [("borderRadius: 5", "borderRadius: 0 // square")],
+    "modules/common/widgets/MaterialTextArea.qml": [
+        ("topLeftRadius: 4", "topLeftRadius: 0 // square"),
+        ("topRightRadius: 4", "topRightRadius: 0 // square"),
+    ],
+    "modules/common/widgets/SelectionGroupButton.qml": [
+        (
+            "leftRadius: (toggled || leftmost) ? (height / 2) : Appearance.rounding.unsharpenmore",
+            "leftRadius: 0 // square",
+        ),
+        (
+            "rightRadius: (toggled || rightmost) ? (height / 2) : Appearance.rounding.unsharpenmore",
+            "rightRadius: 0 // square",
+        ),
+    ],
+    "modules/ii/overview/SearchWidget.qml": [
+        ("radius: searchBar.height / 2 + searchBar.verticalPadding", "radius: 0 // square"),
+    ],
+    "modules/ii/sidebarRight/SidebarRightContent.qml": [("radius: height / 2", "radius: 0 // square")],
+    "modules/ii/sidebarRight/notifications/NotificationStatusButton.qml": [
+        ("buttonRadius: baseHeight / 2", "buttonRadius: 0 // square"),
+    ],
+    "modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml": [
+        ("buttonRadius: toggled ? Appearance.rounding.large : height / 2", "buttonRadius: 0 // square"),
+    ],
+    "modules/ii/sessionScreen/SessionActionButton.qml": [
+        (
+            "buttonRadius: (button.focus || button.down) ? size / 2 : Appearance.rounding.verylarge",
+            "buttonRadius: 0 // square",
+        ),
+    ],
+    "modules/ii/mediaControls/PlayerControl.qml": [
+        ("root.player?.isPlaying ? Appearance?.rounding.normal : size / 2", "0 // square"),
+    ],
+    "modules/ii/overlay/StyledOverlayWidget.qml": SQUARE_BUTTON,
+    "modules/ii/overlay/recorder/Recorder.qml": SQUARE_BUTTON,
+    "modules/ii/overlay/notes/NotesContent.qml": SQUARE_BUTTON,
+    "modules/ii/wallpaperSelector/WallpaperSelectorContent.qml": SQUARE_BUTTON,
+    "modules/common/widgets/WindowDialog.qml": [
+        ("contentColumn.implicitHeight + dialogBackground.radius * 2", "contentColumn.implicitHeight + 23 * 2"),
+        ("margins: dialogBackground.radius", "margins: 23 // dialog padding"),
+    ],
+    "modules/common/widgets/DialogListItem.qml": [
+        ("horizontalPadding: Appearance.rounding.large", "horizontalPadding: 23 // dialog padding"),
+    ],
+    "modules/common/widgets/WindowDialogSeparator.qml": DIALOG_BLEED,
+    "modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml": DIALOG_BLEED,
+    "modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml": DIALOG_BLEED,
+    "modules/ii/sidebarRight/volumeMixer/VolumeDialogContent.qml": DIALOG_BLEED,
+    "modules/ii/cheatsheet/CheatsheetKeybinds.qml": [
+        ("anchors.margins: Appearance.rounding.small", "anchors.margins: 12 // content padding"),
+    ],
+}
