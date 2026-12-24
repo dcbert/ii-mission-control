@@ -8,7 +8,9 @@ Built on [illogical-impulse](https://github.com/end-4/dots-hyprland) and [Quicks
 
 [![test](https://github.com/dcbert/ii-mission-control/actions/workflows/test.yml/badge.svg)](https://github.com/dcbert/ii-mission-control/actions/workflows/test.yml)
 
-![Desktop](docs/desktop.png)
+[![Mission Control, a desktop theme for Hyprland](docs/poster.png)](https://github.com/dcbert/ii-mission-control/releases/download/v1.0.0/ii-mission-control-x.mp4)
+
+[Watch the video](https://github.com/dcbert/ii-mission-control/releases/tag/v1.0.0) (40 seconds, with sound)
 
 </div>
 
@@ -25,6 +27,8 @@ cd ii-mission-control
 No root needed. To go back, run `./mission-control uninstall`: your previous settings, wallpaper and lock screen return.
 
 ## What you get
+
+![Desktop](docs/desktop.png)
 
 ![Top bar](docs/bar.png)
 
