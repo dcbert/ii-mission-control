@@ -4,11 +4,14 @@ A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots
 
 ![Top bar](docs/bar.png)
 
+![Lock screen](docs/lock.png)
+
 - Pure black and white, square corners, 1px borders, no blur, shadow or transparency
 - Telemetry in the top bar: arc gauges for CPU, GPU, video memory, memory, disks, download, upload and volume
 - A media dial that shows track progress; click it for the controls
 - A `T+` counter that runs from boot, next to the local time
 - Workspaces drawn as events on a timeline
+- A matching hyprlock lock screen with the time, `T+` counter and system readings
 - D-DIN type, sharp icons and an original 4K wallpaper
 - Terminal, GTK, Qt and lock screen colours follow in greyscale
 
@@ -41,6 +44,8 @@ Updating illogical-impulse overwrites its Quickshell files. A systemd user unit 
 
 - The edits in `edits.py` only apply where the stock text still matches. A file that changed too much is left as it is, and you get a notification.
 - After each change the tool checks that the running shell loaded. If it did not, the shell files are restored.
+
+The lock screen is written to `~/.config/hypr/hyprlock.conf`, which updates leave alone once it exists. Run `install` again after moving to a screen with a different resolution, because its sizes are set at install time.
 
 Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
 

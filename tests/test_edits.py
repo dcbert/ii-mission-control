@@ -84,6 +84,14 @@ class ShellEdits(unittest.TestCase):
             self.assertEqual(differing(SOURCE, self.shell), [])
 
 
+class LockScreen(unittest.TestCase):
+    def test_config_has_no_placeholders_left(self):
+        text = mc.lock_config(2, Path("/x"))
+        self.assertNotRegex(text, r"<-?\d+>|@DIR@")
+        self.assertIn("size = 680, 96", text)
+        self.assertIn("path = /x/assets/wallpaper.png", text)
+
+
 class Settings(unittest.TestCase):
     def test_missing_key_round_trip(self):
         data = {"a": {}}

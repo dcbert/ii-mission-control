@@ -159,6 +159,7 @@ EDITS = {
             "rightRadius: 0 // square",
         ),
     ],
+    "modules/ii/lock/LockSurface.qml": [("radius: height / 2", "radius: 0 // square")],
     "modules/ii/overview/SearchWidget.qml": [
         ("radius: searchBar.height / 2 + searchBar.verticalPadding", "radius: 0 // square"),
     ],

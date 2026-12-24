@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
 SHELL = CONFIG / "quickshell/ii"
 SHELL_CONFIG = CONFIG / "illogical-impulse/config.json"
 HYPR_CUSTOM = CONFIG / "hypr/custom"
+HYPRLOCK = CONFIG / "hypr/hyprlock.conf"
 INSTALLED = DATA / "ii-mission-control"
 FONTS = DATA / "fonts/ii-mission-control"
 UNITS = CONFIG / "systemd/user"
@@ -257,6 +259,41 @@ def uninstall_hypr():
     run("hyprctl", "reload")
 
 
+# ---- Lock screen ----
+
+def screen_scale():
+    """Size relative to a 1080p screen, from the tallest monitor in logical pixels."""
+    try:
+        monitors = json.loads(run("hyprctl", "monitors", "-j").stdout)
+        height = max(m["height"] / m["scale"] for m in monitors)
+    except (OSError, ValueError, KeyError):
+        return 1.0
+    return min(2.0, max(0.7, height / 1080))
+
+
+def lock_config(scale, directory):
+    text = (HERE / "hypr/hyprlock.conf").read_text().replace("@DIR@", str(directory))
+    return re.sub(r"<(-?\d+)>", lambda m: str(round(int(m[1]) * scale)), text)
+
+
+def install_lock(state):
+    if not shutil.which("hyprlock"):
+        print("Skipped the lock screen: hyprlock is not installed.")
+        return
+    if "hyprlock" not in state:
+        state["hyprlock"] = HYPRLOCK.read_text() if HYPRLOCK.exists() else MISSING
+        save_state(state)
+    HYPRLOCK.parent.mkdir(parents=True, exist_ok=True)
+    write(HYPRLOCK, lock_config(screen_scale(), INSTALLED))
+
+
+def uninstall_lock(state):
+    if state.get("hyprlock") == MISSING:
+        HYPRLOCK.unlink(missing_ok=True)
+    elif "hyprlock" in state:
+        write(HYPRLOCK, state["hyprlock"])
+
+
 # ---- Commands ----
 
 def install():
@@ -286,6 +323,8 @@ def install():
             wallpaper=get_key(current, "background.wallpaperPath"),
             mode="dark" if dark else "light",
         )
+    for key in settings:  # Settings added by a newer theme version
+        state["settings"].setdefault(key, get_key(current, key))
     state.pop("rejected", None)
     save_state(state)
 
@@ -293,6 +332,7 @@ def install():
         sys.exit("Nothing else was changed.")
     update_settings(settings)
     install_hypr()
+    install_lock(load_state())
     time.sleep(1)
     set_wallpaper(INSTALLED / "assets/wallpaper.png", "dark")
 
@@ -315,6 +355,7 @@ def uninstall():
     unpatch_shell(SHELL)
     uninstall_hypr()
     state = load_state()
+    uninstall_lock(state)
     if "settings" in state:
         update_settings(state["settings"])
         wallpaper = state.get("wallpaper")
