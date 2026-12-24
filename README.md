@@ -1,31 +1,20 @@
+<div align="center">
+
 # ii-mission-control
 
-A brutalist dark theme for the [illogical-impulse](https://github.com/end-4/dots-hyprland) Quickshell desktop on Hyprland, inspired by launch broadcasts.
+**A brutalist dark desktop theme for Hyprland, inspired by launch broadcasts.**
+
+Built on [illogical-impulse](https://github.com/end-4/dots-hyprland) and [Quickshell](https://quickshell.org)
+
+[![test](https://github.com/dcbert/ii-mission-control/actions/workflows/test.yml/badge.svg)](https://github.com/dcbert/ii-mission-control/actions/workflows/test.yml)
 
 ![Desktop](docs/desktop.png)
 
-![Top bar](docs/bar.png)
-
-![Lock screen](docs/lock.png)
-
-- Pure black and white, square corners, 1px borders, no blur, shadow or transparency
-- System readings left of the workspaces; date, time, mission counter, media, volume, controls and weather on the right
-- An engine cluster for the CPU: one dot per thread, lit by its load
-- Arc gauges for things that change fast (GPU, network) and tank bars for things that fill up (memory, video memory, disks, volume, battery)
-- A media dial that shows track progress; click it for the controls
-- A mission counter next to the local time: `T-` while a Pomodoro runs, `T+` for the stopwatch, and time since boot otherwise
-- Workspaces drawn as events on a timeline
-- A desktop laid out like a launch broadcast: processor and network dials on the left, the mission counter above a timeline of the day with sunrise, sunset and boot, and date, time and weather on the right. A marker climbs the ascent track on the wallpaper through the day, or through a Pomodoro while one runs
-- A matching hyprlock lock screen with the time, `T+` counter and system readings
-- D-DIN type, sharp icons and an original 4K wallpaper
-- GTK, Qt and lock screen colours follow in greyscale. The terminal is pure black with normal ANSI colours
-- Red is kept for warnings, such as a nearly full disk or a critical notification
-
-Not affiliated with SpaceX. It contains no SpaceX logos or images.
+</div>
 
 ## Install
 
-You need illogical-impulse installed and started once.
+You need [illogical-impulse](https://github.com/end-4/dots-hyprland) installed and started once.
 
 ```sh
 git clone https://github.com/dcbert/ii-mission-control
@@ -33,7 +22,23 @@ cd ii-mission-control
 ./mission-control install
 ```
 
-No root needed. Your previous settings and wallpaper are saved.
+No root needed. To go back, run `./mission-control uninstall`: your previous settings, wallpaper and lock screen return.
+
+## What you get
+
+![Top bar](docs/bar.png)
+
+- **Engine cluster.** One dot per CPU thread, brighter with load
+- **Dials and tanks.** Dials for what changes fast (GPU, network), tank bars for what fills up (memory, video memory, disks, volume, battery)
+- **Mission counter.** `T-` while a Pomodoro runs, `T+` for the stopwatch, and time since boot otherwise
+- **Workspace timeline.** Workspaces as events on a track
+- **Broadcast desktop.** Large readouts under the horizon, and a timeline of your day with sunrise, sunset and boot. A marker climbs the ascent track on the wallpaper through the day, or through a Pomodoro
+- **Pure black, square, sharp.** 1px borders, no blur, shadows or transparency. Red is only used for warnings
+- **The rest follows.** Terminal, GTK and Qt colours, notifications, media controls and sidebars
+
+A matching [hyprlock](https://github.com/hyprwm/hyprlock) screen is included:
+
+![Lock screen](docs/lock.png)
 
 ## Commands
 
@@ -42,44 +47,59 @@ No root needed. Your previous settings and wallpaper are saved.
 | `./mission-control install` | Install, or update after `git pull` |
 | `./mission-control status` | Show what is applied |
 | `./mission-control apply` | Re-apply the shell files by hand |
-| `./mission-control uninstall` | Remove everything and restore the previous settings and wallpaper |
+| `./mission-control uninstall` | Remove everything and restore what was there before |
 
 ## How it survives updates
 
 Updating illogical-impulse overwrites its Quickshell files. A systemd user unit notices this and applies the theme again about 10 seconds later.
 
-- The edits in `edits.py` only apply where the stock text still matches. A file that changed too much is left as it is, and you get a notification.
-- After each change the tool checks that the running shell loaded. If it did not, if the bar is missing or if a widget reports errors, the shell files are restored.
+- Edits only apply where the stock text still matches. A file that changed too much is left as it is, and you get a notification.
+- After each change the tool checks that the shell loaded, that the bar is there and that no widget reports errors. If not, the stock files are restored.
+- The tests run every week against the latest illogical-impulse.
 
-The lock screen is written to `~/.config/hypr/hyprlock.conf`, which updates leave alone once it exists. Run `install` again after moving to a screen with a different resolution, because its sizes are set at install time. The same goes for fingerprint unlock, which is turned on if `fprintd` has a finger enrolled for you.
+## What it changes
 
-Window borders go in `~/.config/hypr/custom/`, which updates do not touch.
+| Where | What |
+|---|---|
+| `~/.config/quickshell/ii` | Edits to about 40 files and one new folder of widgets |
+| `~/.config/illogical-impulse/config.json` | Fonts, palette, bar style, desktop widgets, hyprlock as the lock screen |
+| `~/.config/hypr/custom/` | One file for borders, and one line in `general.lua` that loads it |
+| `~/.config/hypr/hyprlock.conf` | Replaced; the original is kept and restored on uninstall |
+| `~/.config/systemd/user` | The unit that re-applies the theme |
+| `~/.local/share`, `~/.local/state` | The installed copy, the D-DIN fonts and your previous settings |
 
-## Limits
+The theme itself sends nothing over the network. Weather comes from the stock illogical-impulse service.
 
-- The gauges are for the horizontal bar. The vertical bar gets the colours and shapes only.
-- The bar shows less on narrower screens (logical pixels):
+## Screen sizes
 
-  | Width | Gauges |
-  |---|---|
-  | 3000 and up | Everything |
-  | 2500 to 2999 | One network gauge instead of two |
-  | 1800 to 2499 | CPU, memory, disk and one network gauge. No volume |
-  | Below 1800 | The same, without weather or track titles. The counter shows only while a timer runs |
+The bar shows less on narrower screens (logical pixels, after scaling):
 
-- The GPU gauges need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
-- The desktop readouts replace the stock desktop clock and weather. Turn the desktop clock on in the settings to hide them.
-- The AI sidebar button is hidden. The sidebar still opens with Super+A or a click on the left side of the bar.
+| Width | Bar |
+|---|---|
+| 3000 and up | Everything |
+| 2500 to 2999 | One network dial instead of two |
+| 1800 to 2499 | CPU, memory, disk and one network dial. No volume |
+| Below 1800 | The same, without weather or track titles. The counter shows only while a timer runs |
+
+Laptops also get a battery gauge with the time left.
+
+## Good to know
+
+- The GPU readings need an NVIDIA card with `nvidia-smi`. They stay off on machines with a battery, because polling would keep the GPU awake.
+- The dials are made for the horizontal bar. The vertical bar gets the colours and shapes only.
+- The window borders need a Hyprland setup with a Lua config, as current illogical-impulse uses. Without it, that step is skipped.
+- The desktop readouts replace the stock clock and weather. Turn the desktop clock on in the settings to hide them.
+- The AI sidebar button is hidden. Super+A or a click on the left side of the bar still opens the sidebar.
+- Run `install` again after changing to a screen with another resolution, or after enrolling a fingerprint. The lock screen is set up at install time.
 - The theme is made for dark mode. Light mode works, with a plain greyscale palette.
 
-## Development
+## Something looks wrong?
 
-```sh
-python3 -m unittest discover -s tests -v
-```
+Run `./mission-control status`, then `qs -c ii log`. If the shell did not load, the stock files are already back. [Open an issue](https://github.com/dcbert/ii-mission-control/issues/new/choose) with both outputs. To work on the theme, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The tests need stock illogical-impulse files. They look in `~/.cache/dots-hyprland`; set `II_SOURCE` to use another copy.
+## Credits
 
-## Licences
+- [end-4](https://github.com/end-4) and contributors for illogical-impulse, which this theme builds on
+- [Datto](https://www.datto.com/fonts/d-din) for the D-DIN fonts, under the SIL Open Font License 1.1 (`fonts/OFL-1.1.txt`)
 
-The D-DIN fonts in `fonts/` are by Datto Inc. under the SIL Open Font License 1.1 (`fonts/OFL-1.1.txt`).
+This is a fan-made project. It is not affiliated with SpaceX and contains no SpaceX logos or images.

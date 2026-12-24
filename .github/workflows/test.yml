@@ -1,0 +1,31 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1" # Weekly: finds upstream changes that the edits no longer match
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Get the latest illogical-impulse
+        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/end-4/dots-hyprland "$RUNNER_TEMP/dots"
+      - name: Check the shell script
+        run: sh -n hypr/lock-status.sh
+      - name: Run the tests against it
+        run: python3 -m unittest discover -s tests -v
+        env:
+          II_SOURCE: ${{ runner.temp }}/dots/dots/.config/quickshell/ii
+      - name: Fail if the tests had no stock files to run on
+        run: test -f "$RUNNER_TEMP/dots/dots/.config/quickshell/ii/shell.qml"

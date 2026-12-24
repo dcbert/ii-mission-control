@@ -101,7 +101,6 @@ class LockScreen(unittest.TestCase):
         self.assertIn("size = 680, 96", text)
         self.assertIn("path = /x/assets/wallpaper.png", text)
 
-
     def test_scale_uses_physical_pixels(self):
         monitors = '[{"width": 2560, "height": 1600, "scale": 1.6, "transform": 0}]'
         with mock.patch.object(mc, "run", lambda *cmd: mock.Mock(stdout=monitors)):

@@ -1,0 +1,29 @@
+name: Bug report
+description: Something looks wrong or does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps a lot. Check it for private details first.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `./mission-control status`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Warnings and errors from the shell
+      description: "`qs -c ii log | grep -E 'WARN|ERROR' | tail -30`. Remove private details first."
+      render: text
+  - type: input
+    id: screen
+    attributes:
+      label: Screen resolution, scale, and laptop or desktop
+      placeholder: 2560x1600 at 1.6, laptop
