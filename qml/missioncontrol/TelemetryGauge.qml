@@ -67,7 +67,7 @@ Item {
                 strokeWidth: 1
             }
             Arc {
-                strokeColor: root.ink
+                strokeColor: root.shownValue > 0 ? root.ink : "transparent"
                 strokeWidth: 2.5
                 sweep: Math.max(0.01, 270 * root.shownValue)
             }

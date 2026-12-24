@@ -25,8 +25,10 @@ int main(int argc, char **argv) {
             double *p = &px[(size_t)y * w + x];
             double d = hypot(x - cx, y - cy) - r;
             double along = exp(-pow((x - cx) / (w * 0.34), 2));
-            if (d < 0) *p = 26 * along * exp(d / (26 * s));
-            else *p += along * (215 * exp(-d / (3.2 * s)) + 74 * exp(-d / (34 * s)) + 22 * exp(-d / (190 * s)));
+            double ground = 26 * along * exp(fmin(d, 0) / (26 * s)), above = fmax(d, 0);
+            double sky = *p + along * (215 * exp(-above / (3.2 * s)) + 74 * exp(-above / (34 * s)) + 22 * exp(-above / (190 * s)));
+            double cover = fmin(1, fmax(0, d + 0.5)); // share of the pixel above the edge
+            *p = ground * (1 - cover) + sky * cover;
         }
     for (int i = 0; i <= 60000; i++) {
         double t = i / 60000.0, u = 1 - t;

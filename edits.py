@@ -239,6 +239,9 @@ EDITS = {
 """,
         ),
     ],
+    "modules/ii/bar/NotificationUnreadCount.qml": [
+        ("radius: Appearance.rounding.full", "radius: root.showUnreadCount ? 0 : 4 // small dot without a number"),
+    ],
     "modules/ii/mediaControls/MediaControls.qml": [
         ("import qs.modules.common\n", "import qs.modules.common\nimport qs.modules.ii.missioncontrol\n"),
         (
