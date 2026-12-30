@@ -116,7 +116,7 @@ Singleton {
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            uptimeFile.reload();
+            readNow(uptimeFile);
             root.uptimeSeconds = Number(uptimeFile.text().split(" ")[0]) || 0;
             if (Math.abs(root.uptimeSeconds - root.bootAge) >= 60 || root.bootAge === 0) root.bootAge = root.uptimeSeconds;
         }
@@ -139,18 +139,46 @@ Singleton {
         coreLoads = loads;
     }
 
-    // Follows the shell's own resource poll, so everything redraws in one frame
+    // One 30 fps clock for all gliding values: every frame redraws the whole bar, so a
+    // regular animation would do that at the full refresh rate of the screen
+    signal frame()
+    property int framesLeft: 0
+    function glide(): void {
+        framesLeft = 30;
+    }
+    Timer {
+        interval: 33
+        running: root.framesLeft > 0
+        repeat: true
+        onTriggered: {
+            root.framesLeft--;
+            root.frame();
+        }
+    }
+
+    // Without the wait, text() still returns the contents of the previous poll
+    function readNow(file: FileView): void {
+        file.reload();
+        file.waitForJob();
+    }
+
+    function refresh(): void {
+        readNow(coreFile);
+        readCores();
+        readNow(netFile);
+        readNetwork();
+        if (hasTemperature) {
+            readNow(tempFile);
+            temperature = (Number(tempFile.text()) || 0) / 1000;
+        }
+    }
+
+    // Follows the shell's own resource poll, so everything redraws in one frame.
+    // A full history changes twice per poll (push, shift); a second read with no time passed would zero the loads.
     Connections {
         target: ResourceUsage
         function onCpuUsageHistoryChanged() {
-            coreFile.reload();
-            root.readCores();
-            netFile.reload();
-            root.readNetwork();
-            if (root.hasTemperature) {
-                tempFile.reload();
-                root.temperature = (Number(tempFile.text()) || 0) / 1000;
-            }
+            Qt.callLater(root.refresh);
         }
     }
 

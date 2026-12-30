@@ -18,6 +18,8 @@ Item {
     readonly property real size: 34
     readonly property real dotSize: dotCount > 20 ? 4 : 5
 
+    readonly property Glide usage: Glide { target: Math.round(ResourceUsage.cpuUsage * 100) / 100 }
+
     implicitWidth: size + 6 + texts.width
     implicitHeight: Appearance.sizes.baseBarHeight
 
@@ -69,7 +71,8 @@ Item {
                 antialiasing: true
                 color: root.ink
                 // In steps of 10%, so idle noise does not cause redraws
-                opacity: 0.2 + 0.8 * Math.round(root.dotLoad(index) * 10) / 10
+                readonly property Glide glide: Glide { target: Math.round(root.dotLoad(index) * 10) / 10 }
+                opacity: 0.2 + 0.8 * glide.value
             }
         }
     }
@@ -90,7 +93,7 @@ Item {
             font.weight: Font.Bold
         }
         StyledText {
-            text: `${Math.round(ResourceUsage.cpuUsage * 100)}%`
+            text: `${Math.round(root.usage.value * 100)}%`
             color: root.ink
             font.pixelSize: 13
         }

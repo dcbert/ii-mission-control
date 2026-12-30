@@ -12,7 +12,7 @@ Item {
     id: root
 
     property real value: 0 // 0..1
-    property string reading: Math.round(value * 100).toString()
+    property string reading: Math.round((glide.moving ? glide.value : value) * 100).toString()
     property string icon: "" // Shown instead of the reading
     property string label: ""
     property string detail: ""
@@ -22,19 +22,13 @@ Item {
 
     readonly property color ink: warning ? Appearance.colors.colError : Appearance.m3colors.m3onBackground
     readonly property real arcSize: 32
-    // Small changes are skipped and medium ones jump: every animated frame redraws the whole bar
-    property real shownValue: 0
+    readonly property real shownValue: glide.value
+    // Small changes are skipped: every animated frame redraws the whole bar
     onValueChanged: {
         const target = Math.max(0, Math.min(1, value || 0));
-        const change = Math.abs(target - shownValue);
-        if (change < 0.01 && target > 0) return;
-        sweep.enabled = change >= 0.05 && !Battery.available;
-        shownValue = target;
+        if (Math.abs(target - glide.target) >= 0.01 || target === 0) glide.target = target;
     }
-    Behavior on shownValue {
-        id: sweep
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
-    }
+    readonly property Glide glide: Glide {}
 
     implicitWidth: arcSize + (showDetail ? textColumn.width + 6 : 0)
     implicitHeight: Appearance.sizes.baseBarHeight

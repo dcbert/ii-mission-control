@@ -15,6 +15,8 @@ Row {
     property bool warning: false
     readonly property color ink: warning ? Appearance.colors.colError : Appearance.m3colors.m3onBackground
 
+    readonly property Glide glide: Glide { target: Math.max(0, Math.min(1, root.value || 0)) }
+
     spacing: 6
     height: 14
 
@@ -36,7 +38,7 @@ Row {
 
         Rectangle {
             height: parent.height
-            width: Math.round(parent.width * Math.max(0, Math.min(1, root.value || 0)))
+            width: Math.round(parent.width * root.glide.value)
             color: root.ink
         }
     }
